@@ -43,11 +43,13 @@ npm run typecheck  # controllo dei tipi TypeScript
 
 ## Deploy su Vercel
 
-1. Pubblica il repository su GitHub.
-2. Su https://vercel.com/new importa il repository: Vercel riconosce Next.js da solo,
-   non serve nessuna configurazione né variabile d'ambiente.
-3. Ogni push sul ramo `main` genera un nuovo deploy di produzione; gli altri rami
-   generano un'anteprima.
+Il progetto Vercel **pianificazione-area-produzione** è collegato a questo repository:
+
+- ogni push sul ramo `main` pubblica in produzione su https://pianificazione-area-produzione.vercel.app;
+- gli altri rami generano un'anteprima (protetta da login Vercel).
+
+Per un nuovo progetto: su https://vercel.com/new importa il repository. Vercel riconosce
+Next.js da solo, non serve nessuna configurazione né variabile d'ambiente.
 
 ## Struttura
 
