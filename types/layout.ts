@@ -93,7 +93,7 @@ export interface Vista {
 }
 
 /** Modalità di interazione con il canvas. */
-export type Modalita = 'seleziona' | 'disegnaArea';
+export type Modalita = 'seleziona' | 'disegnaArea' | 'spostaArea';
 
 /** Progetto completo, salvato in localStorage ed esportato in JSON. */
 export interface Progetto {

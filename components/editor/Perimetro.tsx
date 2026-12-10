@@ -7,7 +7,9 @@ import { useLayoutStore } from '@/store/useLayoutStore';
 
 interface Props {
   scala: number;
-  modificabile: boolean; // false durante il disegno di un nuovo poligono
+  modificabile: boolean; // mostra i vertici trascinabili
+  attenuato?: boolean; // area sbiadita (durante il disegno di un nuovo poligono)
+  afferrabile?: boolean; // l'area intera si può afferrare per spostarla
 }
 
 const COLORE = '#2563eb';
@@ -18,7 +20,7 @@ function impostaCursore(e: KonvaEventObject<MouseEvent>, cursore: string) {
   if (stage) stage.container().style.cursor = cursore;
 }
 
-export default function Perimetro({ scala, modificabile }: Props) {
+export default function Perimetro({ scala, modificabile, attenuato = false, afferrabile = false }: Props) {
   const vertici = useLayoutStore((s) => s.area.vertici);
   const { grigliaCm, snap } = useLayoutStore((s) => s.impostazioni);
   const spostaVertice = useLayoutStore((s) => s.spostaVertice);
@@ -26,15 +28,18 @@ export default function Perimetro({ scala, modificabile }: Props) {
   const punti = vertici.flatMap((v) => [v.x, v.y]);
 
   return (
-    <Group opacity={modificabile ? 1 : 0.35}>
+    <Group opacity={attenuato ? 0.35 : 1}>
       <Line
         points={punti}
         closed
-        fill="rgba(37, 99, 235, 0.06)"
+        fill={afferrabile ? 'rgba(37, 99, 235, 0.14)' : 'rgba(37, 99, 235, 0.06)'}
         stroke={COLORE}
-        strokeWidth={2}
+        strokeWidth={afferrabile ? 3 : 2}
+        dash={afferrabile ? [10, 6] : undefined}
         strokeScaleEnabled={false}
-        listening={false}
+        listening={afferrabile}
+        onMouseEnter={(e) => afferrabile && impostaCursore(e, 'move')}
+        onMouseLeave={(e) => afferrabile && impostaCursore(e, '')}
       />
       {modificabile &&
         vertici.map((v, i) => (

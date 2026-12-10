@@ -64,6 +64,11 @@ export function boundingBox(punti: Punto[]) {
   return { minX, minY, maxX, maxY, larghezza: maxX - minX, altezza: maxY - minY };
 }
 
+/** Trasla tutti i vertici di (dx, dy). */
+export function trasla(vertici: Punto[], dx: number, dy: number): Punto[] {
+  return vertici.map((v) => ({ x: v.x + dx, y: v.y + dy }));
+}
+
 /** Verifica se un punto è dentro il poligono (ray casting). Servirà per pallet e macchinari. */
 export function puntoNelPoligono(p: Punto, vertici: Punto[]): boolean {
   let dentro = false;

@@ -1,5 +1,6 @@
 'use client';
-// Pannello dell'area: scelta della forma, misure, disegno libero, coordinate e superficie.
+// Pannello dell'area: forma, misure, disegno libero, spostamento, coordinate e superficie.
+import { useState } from 'react';
 import CampoNumero from '@/components/ui/CampoNumero';
 import Pulsante from '@/components/ui/Pulsante';
 import { areaPoligono, perimetro } from '@/lib/geometria';
@@ -26,6 +27,15 @@ export default function PannelloArea() {
   const iniziaDisegno = useLayoutStore((s) => s.iniziaDisegno);
   const chiudiBozza = useLayoutStore((s) => s.chiudiBozza);
   const annullaDisegno = useLayoutStore((s) => s.annullaDisegno);
+  const avviaSpostamentoArea = useLayoutStore((s) => s.avviaSpostamentoArea);
+  const terminaSpostamentoArea = useLayoutStore((s) => s.terminaSpostamentoArea);
+  const spostaConElementi = useLayoutStore((s) => s.spostaConElementi);
+  const impostaSpostaConElementi = useLayoutStore((s) => s.impostaSpostaConElementi);
+  const spostaArea = useLayoutStore((s) => s.spostaArea);
+
+  // Spostamento preciso in cm
+  const [spostamento, setSpostamento] = useState({ dx: 0, dy: 0 });
+  const inSpostamento = modalita === 'spostaArea';
 
   const inDisegno = modalita === 'disegnaArea';
 
@@ -84,6 +94,39 @@ export default function PannelloArea() {
       <p className="nota">
         Trascina i vertici sul disegno per modificarli: l&apos;area diventa un poligono libero.
       </p>
+
+      {/* Spostamento dell'intera area */}
+      <h3>Sposta area</h3>
+      <label className="barra-campo">
+        <input type="checkbox" checked={spostaConElementi} onChange={(e) => impostaSpostaConElementi(e.target.checked)} />
+        Sposta insieme pallet e macchinari
+      </label>
+      <div className="gruppo-pulsanti spazio-sopra">
+        {!inSpostamento ? (
+          <Pulsante variante="primario" disabled={inDisegno} onClick={avviaSpostamentoArea}>
+            ✥ Sposta sul disegno
+          </Pulsante>
+        ) : (
+          <Pulsante variante="primario" onClick={terminaSpostamentoArea}>
+            Fine spostamento
+          </Pulsante>
+        )}
+      </div>
+      <div className="griglia-campi">
+        <CampoNumero etichetta="Sposta in orizzontale (→ +)" unita="cm" valore={spostamento.dx} onCambia={(dx) => setSpostamento({ ...spostamento, dx })} />
+        <CampoNumero etichetta="Sposta in verticale (↓ +)" unita="cm" valore={spostamento.dy} onCambia={(dy) => setSpostamento({ ...spostamento, dy })} />
+      </div>
+      <div className="gruppo-pulsanti spazio-sopra">
+        <Pulsante
+          disabled={inDisegno || (spostamento.dx === 0 && spostamento.dy === 0)}
+          onClick={() => {
+            spostaArea(spostamento.dx, spostamento.dy);
+            setSpostamento({ dx: 0, dy: 0 });
+          }}
+        >
+          Applica spostamento
+        </Pulsante>
+      </div>
 
       {/* Riepilogo misure */}
       <dl className="riepilogo">

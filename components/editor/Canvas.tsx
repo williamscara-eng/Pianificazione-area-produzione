@@ -2,7 +2,7 @@
 // Canvas principale: zoom (rotella / pizzico), spostamento vista, disegno e modifica dell'area.
 import { useEffect, useRef, useState } from 'react';
 import Konva from 'konva';
-import { Layer, Stage } from 'react-konva';
+import { Group, Layer, Stage } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { impostaCentroVista } from '@/lib/centroVista';
 import { formatoDi } from '@/lib/elementi';
@@ -13,6 +13,7 @@ import { useDimensioni } from '@/lib/useDimensioni';
 import { useLayoutStore } from '@/store/useLayoutStore';
 import type { Punto, Vista } from '@/types/layout';
 import AzioniSelezione from './AzioniSelezione';
+import BarraSpostaArea from './BarraSpostaArea';
 import BozzaPoligono from './BozzaPoligono';
 import Griglia from './Griglia';
 import MacchinaShape from './MacchinaShape';
@@ -52,9 +53,12 @@ export default function Canvas() {
   const formati = useLayoutStore((s) => s.formati);
   const selezione = useLayoutStore((s) => s.selezione);
   const seleziona = useLayoutStore((s) => s.seleziona);
+  const spostaConElementi = useLayoutStore((s) => s.spostaConElementi);
+  const spostaArea = useLayoutStore((s) => s.spostaArea);
   const conflitti = useConflitti();
 
   const inDisegno = modalita === 'disegnaArea';
+  const inSpostamento = modalita === 'spostaArea';
   const pronto = larghezza > 0 && altezza > 0;
 
   // Adatta la vista all'area: all'avvio e quando richiesto (pulsante, import, nuovo progetto)
@@ -82,6 +86,17 @@ export default function Canvas() {
     if (!pronto) return;
     impostaCentroVista({ x: (larghezza / 2 - vista.x) / vista.scala, y: (altezza / 2 - vista.y) / vista.scala });
   }, [vista, larghezza, altezza, pronto]);
+
+  // Tastiera: Invio o Esc chiudono lo spostamento dell'area
+  const terminaSpostamentoArea = useLayoutStore((s) => s.terminaSpostamentoArea);
+  useEffect(() => {
+    if (!inSpostamento) return;
+    const gestisci = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === 'Escape') terminaSpostamentoArea();
+    };
+    window.addEventListener('keydown', gestisci);
+    return () => window.removeEventListener('keydown', gestisci);
+  }, [inSpostamento, terminaSpostamentoArea]);
 
   // Tastiera: Invio chiude il poligono, Esc annulla il disegno
   useEffect(() => {
@@ -156,6 +171,31 @@ export default function Canvas() {
 
   const cursoreCss = inDisegno ? 'crosshair' : 'grab';
 
+  /** Macchinari e pallet; "trascinabili" = si possono spostare singolarmente. */
+  const elementi = (trascinabili: boolean) => (
+    <>
+      {macchine.map((m) => (
+        <MacchinaShape
+          key={m.id}
+          macchina={m}
+          selezionata={selezione?.id === m.id}
+          inConflitto={conflitti.has(m.id)}
+          trascinabile={trascinabili}
+        />
+      ))}
+      {pallets.map((p) => (
+        <PalletShape
+          key={p.id}
+          pallet={p}
+          formato={formatoDi(p, formati)}
+          selezionato={selezione?.id === p.id}
+          inConflitto={conflitti.has(p.id)}
+          trascinabile={trascinabili}
+        />
+      ))}
+    </>
+  );
+
   return (
     <div ref={contenitoreRef} className="canvas-contenitore" style={{ cursor: cursoreCss }}>
       {pronto && (
@@ -184,27 +224,31 @@ export default function Canvas() {
             <Griglia vista={vista} larghezza={larghezza} altezza={altezza} passo={grigliaCm} />
           </Layer>
           <Layer>
-            <Perimetro scala={vista.scala} modificabile={!inDisegno} />
-            {macchine.map((m) => (
-              <MacchinaShape
-                key={m.id}
-                macchina={m}
-                selezionata={selezione?.id === m.id}
-                inConflitto={conflitti.has(m.id)}
-                trascinabile={!inDisegno}
+            {/* In modalità "sposta area" questo gruppo si trascina tutto insieme */}
+            <Group
+              draggable={inSpostamento}
+              onDragMove={(e) => {
+                if (e.target !== e.currentTarget) return;
+                e.target.position(snapPunto(e.target.position(), grigliaCm, snap));
+              }}
+              onDragEnd={(e) => {
+                if (e.target !== e.currentTarget) return;
+                // Applica lo spostamento ai dati e riporta il gruppo all'origine
+                const { x, y } = e.target.position();
+                e.target.position({ x: 0, y: 0 });
+                spostaArea(x, y);
+              }}
+            >
+              <Perimetro
+                scala={vista.scala}
+                modificabile={modalita === 'seleziona'}
+                attenuato={inDisegno}
+                afferrabile={inSpostamento}
               />
-            ))}
-            {pallets.map((p) => (
-              <PalletShape
-                key={p.id}
-                pallet={p}
-                formato={formatoDi(p, formati)}
-                selezionato={selezione?.id === p.id}
-                inConflitto={conflitti.has(p.id)}
-                trascinabile={!inDisegno}
-              />
-            ))}
-            {!inDisegno && <QuoteLati vertici={vertici} scala={vista.scala} />}
+              {inSpostamento && spostaConElementi && elementi(false)}
+              {!inDisegno && <QuoteLati vertici={vertici} scala={vista.scala} />}
+            </Group>
+            {!(inSpostamento && spostaConElementi) && elementi(!inDisegno && !inSpostamento)}
             {inDisegno && (
               <BozzaPoligono
                 punti={bozza}
@@ -218,6 +262,7 @@ export default function Canvas() {
       )}
 
       <AzioniSelezione />
+      <BarraSpostaArea />
 
       {/* Barra di stato: coordinate del cursore e scala */}
       <div className="canvas-info">

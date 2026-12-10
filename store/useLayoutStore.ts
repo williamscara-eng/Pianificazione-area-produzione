@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { centroVista } from '@/lib/centroVista';
 import { formatoDi, mezzoIngombro, verticiLocaliMacchina } from '@/lib/elementi';
-import { boundingBox, verticiL, verticiRettangolo } from '@/lib/geometria';
+import { boundingBox, trasla, verticiL, verticiRettangolo } from '@/lib/geometria';
 import { nuovoId } from '@/lib/id';
 import { FORMATI_PREDEFINITI, normalizzaProgetto } from '@/lib/importExport';
 import { inserisciMedio } from '@/lib/poligoni';
@@ -45,6 +45,7 @@ interface StatoLayout extends Progetto {
   bozza: Punto[];
   richiestaAdatta: number;
   selezione: Selezione;
+  spostaConElementi: boolean; // spostando l'area si spostano anche pallet e macchinari
 
   // Area (punto 1)
   impostaForma: (forma: FormaArea) => void;
@@ -57,6 +58,10 @@ interface StatoLayout extends Progetto {
   aggiungiPuntoBozza: (punto: Punto) => void;
   chiudiBozza: () => void;
   annullaDisegno: () => void;
+  avviaSpostamentoArea: () => void;
+  terminaSpostamentoArea: () => void;
+  impostaSpostaConElementi: (attivo: boolean) => void;
+  spostaArea: (dx: number, dy: number) => void;
 
   // Pallet (punto 2)
   aggiungiPallet: (formatoId: string) => void;
@@ -113,23 +118,30 @@ export const useLayoutStore = create<StatoLayout>()(
         ...progettoIniziale(),
         ...statoDiLavoro,
         richiestaAdatta: 0,
+        spostaConElementi: true,
 
         // ---------- Area ----------
+        // Rettangolo e forma a L mantengono la posizione attuale dell'area (angolo in alto a sinistra)
         impostaForma: (forma) => {
           const { dimRett, dimL, area } = get();
-          if (forma === 'rettangolo') set({ area: { forma, vertici: verticiRettangolo(dimRett) } });
-          else if (forma === 'L') set({ area: { forma, vertici: verticiL(dimL) } });
+          const b = boundingBox(area.vertici);
+          if (forma === 'rettangolo') set({ area: { forma, vertici: trasla(verticiRettangolo(dimRett), b.minX, b.minY) } });
+          else if (forma === 'L') set({ area: { forma, vertici: trasla(verticiL(dimL), b.minX, b.minY) } });
           else set({ area: { forma, vertici: area.vertici } });
         },
 
         impostaDimRett: (dim) => {
+          const { area } = get();
+          const b = boundingBox(area.vertici);
           const dimRett = { ...get().dimRett, ...dim };
-          set({ dimRett, area: { forma: 'rettangolo', vertici: verticiRettangolo(dimRett) } });
+          set({ dimRett, area: { forma: 'rettangolo', vertici: trasla(verticiRettangolo(dimRett), b.minX, b.minY) } });
         },
 
         impostaDimL: (dim) => {
+          const { area } = get();
+          const b = boundingBox(area.vertici);
           const dimL = { ...get().dimL, ...dim };
-          set({ dimL, area: { forma: 'L', vertici: verticiL(dimL) } });
+          set({ dimL, area: { forma: 'L', vertici: trasla(verticiL(dimL), b.minX, b.minY) } });
         },
 
         spostaVertice: (indice, punto) =>
@@ -154,6 +166,22 @@ export const useLayoutStore = create<StatoLayout>()(
           set({ area: { forma: 'poligono', vertici: bozza }, bozza: [], modalita: 'seleziona' });
         },
         annullaDisegno: () => set({ bozza: [], modalita: 'seleziona' }),
+
+        // Spostamento dell'intera area (con o senza pallet e macchinari)
+        avviaSpostamentoArea: () => set({ modalita: 'spostaArea', bozza: [], selezione: null }),
+        terminaSpostamentoArea: () => set({ modalita: 'seleziona' }),
+        impostaSpostaConElementi: (attivo) => set({ spostaConElementi: attivo }),
+        spostaArea: (dx, dy) => {
+          if (dx === 0 && dy === 0) return;
+          const s = get();
+          set({
+            area: { forma: s.area.forma, vertici: trasla(s.area.vertici, dx, dy) },
+            ...(s.spostaConElementi && {
+              pallets: s.pallets.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
+              macchine: s.macchine.map((m) => ({ ...m, x: m.x + dx, y: m.y + dy })),
+            }),
+          });
+        },
 
         // ---------- Pallet ----------
         aggiungiPallet: (formatoId) => {
@@ -220,7 +248,8 @@ export const useLayoutStore = create<StatoLayout>()(
           set((s) => ({ macchine: s.macchine.map((m) => (m.id === id ? { ...m, ...modifiche } : m)) })),
 
         // ---------- Azioni comuni ----------
-        seleziona: (selezione) => set({ selezione }),
+        // Durante lo spostamento dell'area non si selezionano i singoli elementi
+        seleziona: (selezione) => set({ selezione: get().modalita === 'spostaArea' ? null : selezione }),
 
         spostaElemento: (tipo, id, posizione) => {
           if (tipo === 'pallet') get().aggiornaPallet(id, posizione);
