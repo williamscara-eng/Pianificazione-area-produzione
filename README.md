@@ -13,6 +13,7 @@ esportare o importare in JSON.
 - [x] 2. Pallet (EUR 80×120, 100×120 e formati personalizzati; livelli; rotazione; bordo rosso; contatori)
 - [x] 3. Macchinari (nome, colore, rettangolo o poligono, rotazione, duplica, zona di rispetto)
 - [x] 4. Pannello tempi di consumo (autonomia del pallet in uso, prossimo cambio, riepilogo per macchinario)
+- [x] 5. Previsione turni da 8 ore (6–14, 14–22, 22–6): pezzi, pallet necessari e copertura scorte nelle prossime 24 ore
 
 ### Regole di calcolo
 
@@ -22,6 +23,9 @@ esportare o importare in JSON.
   Il consumo si inserisce in pezzi/ora oppure in secondi/pezzo.
 - **Prossimo cambio** = ora attuale + autonomia; se si registra l'avvio del pallet
   ("Avviato adesso"), il conteggio parte da quell'istante.
+- **Previsione turni**: consumo continuo dall'avvio (o da adesso); scorte = pallet in uso + livelli impilati.
+  Per ogni turno: pezzi = consumo orario × ore del turno, pallet necessari = pezzi ÷ pezzi per pallet,
+  pallet mancanti = consumo oltre l'esaurimento delle scorte.
 
 ## Installazione in locale
 

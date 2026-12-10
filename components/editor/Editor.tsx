@@ -6,6 +6,7 @@ import PannelloArea from '@/components/pannelli/PannelloArea';
 import PannelloMacchine from '@/components/pannelli/PannelloMacchine';
 import PannelloPallet from '@/components/pannelli/PannelloPallet';
 import PannelloTempi from '@/components/pannelli/PannelloTempi';
+import PannelloTurni from '@/components/pannelli/PannelloTurni';
 import { useLayoutStore } from '@/store/useLayoutStore';
 import Canvas from './Canvas';
 
@@ -14,6 +15,7 @@ const SCHEDE = [
   { id: 'pallet', etichetta: '2 · Pallet' },
   { id: 'macchine', etichetta: '3 · Macchine' },
   { id: 'tempi', etichetta: '4 · Tempi' },
+  { id: 'turni', etichetta: '5 · Turni' },
 ] as const;
 
 type IdScheda = (typeof SCHEDE)[number]['id'];
@@ -64,6 +66,7 @@ export default function Editor() {
           {scheda === 'pallet' && <PannelloPallet />}
           {scheda === 'macchine' && <PannelloMacchine />}
           {scheda === 'tempi' && <PannelloTempi />}
+          {scheda === 'turni' && <PannelloTurni />}
         </aside>
       </div>
     </div>
