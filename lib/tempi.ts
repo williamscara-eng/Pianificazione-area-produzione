@@ -68,3 +68,45 @@ export function riepilogoMacchine(pallets: Pallet[], macchine: Macchina[], adess
   }
   return gruppi.filter((g) => g.id !== null || g.pallets > 0);
 }
+
+/** Tempo di un pallet nella finestra di somma per macchinario. */
+export interface RigaTempoPallet {
+  id: string;
+  numero: number;
+  livelli: number;
+  ore: number | null; // autonomia del pallet in uso (un livello)
+  oreConLivelli: number | null; // autonomia contando anche i livelli impilati
+}
+
+export interface SommaTempiMacchina {
+  id: string | null; // null = pallet non assegnati
+  nome: string;
+  colore: string;
+  righe: RigaTempoPallet[];
+  totaleOre: number; // somma delle autonomie dei pallet in uso
+  totaleOreConLivelli: number; // somma contando anche i livelli
+  senzaDati: number; // pallet senza pezzi o consumo
+}
+
+/** Somma dei tempi di tutti i pallet associati a ciascun macchinario. */
+export function sommaTempiMacchine(pallets: Pallet[], macchine: Macchina[]): SommaTempiMacchina[] {
+  const gruppi: SommaTempiMacchina[] = [
+    ...macchine.map((m) => ({ id: m.id as string | null, nome: m.nome, colore: m.colore })),
+    { id: null, nome: 'Non assegnati', colore: '#94a3b8' },
+  ].map((g) => ({ ...g, righe: [], totaleOre: 0, totaleOreConLivelli: 0, senzaDati: 0 }));
+
+  for (const p of [...pallets].sort((a, b) => a.numero - b.numero)) {
+    const idGruppo = macchine.some((m) => m.id === p.macchinaId) ? p.macchinaId : null;
+    const g = gruppi.find((x) => x.id === idGruppo)!;
+    const ore = autonomiaOre(p);
+    const oreConLivelli = ore === null ? null : ore * Math.max(1, p.livelli);
+    g.righe.push({ id: p.id, numero: p.numero, livelli: p.livelli, ore, oreConLivelli });
+    if (ore === null) g.senzaDati += 1;
+    else {
+      g.totaleOre += ore;
+      g.totaleOreConLivelli += oreConLivelli!;
+    }
+  }
+  // I macchinari compaiono sempre; "Non assegnati" solo se ci sono pallet senza macchinario
+  return gruppi.filter((g) => g.id !== null || g.righe.length > 0);
+}

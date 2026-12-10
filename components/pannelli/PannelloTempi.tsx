@@ -3,10 +3,11 @@
 import CampoNumero from '@/components/ui/CampoNumero';
 import Pulsante from '@/components/ui/Pulsante';
 import { formatoDi } from '@/lib/elementi';
-import { autonomiaOre, cambioPrevisto, formattaDurata, formattaOrario, riepilogoMacchine } from '@/lib/tempi';
+import { autonomiaOre, cambioPrevisto, formattaDurata, formattaOrario } from '@/lib/tempi';
 import { useAdesso } from '@/lib/useAdesso';
 import { useLayoutStore } from '@/store/useLayoutStore';
 import type { Pallet, UnitaConsumo } from '@/types/layout';
+import SommaTempiMacchine from './SommaTempiMacchine';
 
 export default function PannelloTempi() {
   const pallets = useLayoutStore((s) => s.pallets);
@@ -18,7 +19,6 @@ export default function PannelloTempi() {
   const adesso = useAdesso();
 
   const ordinati = [...pallets].sort((a, b) => a.numero - b.numero);
-  const riepilogo = riepilogoMacchine(pallets, macchine, adesso);
 
   return (
     <section className="sezione">
@@ -29,6 +29,18 @@ export default function PannelloTempi() {
       </p>
 
       {ordinati.length === 0 && <p className="nota">Aggiungi dei pallet nella scheda Pallet per impostarne i consumi.</p>}
+
+      {/* Finestra con la somma dei tempi per macchinario */}
+      {ordinati.length > 0 && (
+        <SommaTempiMacchine
+          pallets={pallets}
+          macchine={macchine}
+          adesso={adesso}
+          onSelezionaPallet={(id) => seleziona({ tipo: 'pallet', id })}
+        />
+      )}
+
+      {ordinati.length > 0 && <h3>Dati dei pallet</h3>}
 
       {ordinati.map((p) => (
         <SchedaTempiPallet
@@ -43,43 +55,6 @@ export default function PannelloTempi() {
         />
       ))}
 
-      {/* Riepilogo per macchinario */}
-      {ordinati.length > 0 && (
-        <>
-          <h3>Riepilogo per macchinario</h3>
-          <table className="tabella tabella-dati">
-            <thead>
-              <tr>
-                <th>Macchinario</th>
-                <th>Pallet</th>
-                <th>Consumo</th>
-                <th>Primo cambio</th>
-              </tr>
-            </thead>
-            <tbody>
-              {riepilogo.map((r) => (
-                <tr key={r.id ?? 'nessuna'}>
-                  <td>
-                    <span className="pallino" style={{ background: r.colore }} />
-                    {r.nome}
-                  </td>
-                  <td>{r.pallets}</td>
-                  <td>{r.pezziOra > 0 ? `${Math.round(r.pezziOra).toLocaleString('it-IT')} pz/h` : '—'}</td>
-                  <td>
-                    {r.primoCambio !== null ? (
-                      <>
-                        {formattaOrario(r.primoCambio, adesso)} <span className="testo-tenue">(P{r.palletPrimoCambio})</span>
-                      </>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
     </section>
   );
 }
