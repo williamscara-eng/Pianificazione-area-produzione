@@ -11,9 +11,9 @@
   "dependencies": {
     "konva": "^9.3.0",
     "next": "^15.5.9",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "react-konva": "^19.0.0",
+    "react": "~19.2.0",
+    "react-dom": "~19.2.0",
+    "react-konva": "~19.2.0",
     "zustand": "^5.0.0"
   },
   "devDependencies": {
