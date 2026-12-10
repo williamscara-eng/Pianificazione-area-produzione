@@ -21,13 +21,7 @@ export interface DimensioniRettangolo {
   altezza: number;
 }
 
-/**
- * Parametri della forma a L (braccio verticale a sinistra, braccio orizzontale in basso).
- *  ┌──┐
- *  │  │
- *  │  └─────┐
- *  └────────┘
- */
+/** Parametri della forma a L (braccio verticale a sinistra, braccio orizzontale in basso). */
 export interface DimensioniL {
   larghezza: number; // larghezza totale
   altezza: number; // altezza totale
@@ -41,6 +35,56 @@ export interface Impostazioni {
   snap: boolean;
 }
 
+/** Formato di pallet (es. EUR 80×120). */
+export interface FormatoPallet {
+  id: string;
+  nome: string;
+  larghezza: number; // cm, lato orizzontale a rotazione 0
+  profondita: number; // cm, lato verticale a rotazione 0
+  predefinito?: boolean; // i formati predefiniti non si possono eliminare
+}
+
+/** Unità con cui si esprime il consumo. */
+export type UnitaConsumo = 'pzOra' | 'secPezzo';
+
+/** Pallet posato nell'area. La posizione (x, y) è il centro del pallet. */
+export interface Pallet {
+  id: string;
+  numero: number; // numero progressivo mostrato come "P1", "P2"...
+  formatoId: string;
+  x: number;
+  y: number;
+  rotazione: number; // 0 o 90 gradi
+  livelli: number; // pallet impilati
+  // Dati di consumo (punto 4)
+  pezziPerPallet: number;
+  consumo: number; // valore nell'unità scelta
+  unitaConsumo: UnitaConsumo;
+  macchinaId: string | null;
+  avvio: number | null; // istante (ms) in cui il pallet in uso è stato avviato; null = calcolo dall'ora attuale
+}
+
+/** Forma del macchinario. */
+export type FormaMacchina = 'rettangolo' | 'poligono';
+
+/** Macchinario. La posizione (x, y) è il centro del suo ingombro. */
+export interface Macchina {
+  id: string;
+  nome: string;
+  colore: string; // #rrggbb
+  forma: FormaMacchina;
+  larghezza: number; // per il rettangolo
+  profondita: number;
+  vertici: Punto[]; // per il poligono, coordinate locali in cm
+  x: number;
+  y: number;
+  rotazione: number; // 0, 90, 180, 270 gradi
+  zonaRispetto: number; // cm attorno alla macchina, 0 = nessuna
+}
+
+/** Elemento selezionato nel disegno. */
+export type Selezione = { tipo: 'pallet' | 'macchina'; id: string } | null;
+
 /** Stato della vista: traslazione in pixel e scala (pixel per cm). */
 export interface Vista {
   x: number;
@@ -53,9 +97,12 @@ export type Modalita = 'seleziona' | 'disegnaArea';
 
 /** Progetto completo, salvato in localStorage ed esportato in JSON. */
 export interface Progetto {
-  versione: 1;
+  versione: 2;
   area: Area;
   dimRett: DimensioniRettangolo;
   dimL: DimensioniL;
   impostazioni: Impostazioni;
+  formati: FormatoPallet[];
+  pallets: Pallet[];
+  macchine: Macchina[];
 }

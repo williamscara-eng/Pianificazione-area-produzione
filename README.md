@@ -10,9 +10,18 @@ esportare o importare in JSON.
 ## Stato dello sviluppo
 
 - [x] 1. Perimetro dell'area (rettangolo, forma a L, poligono libero, quote, superficie)
-- [ ] 2. Pallet
-- [ ] 3. Macchinari
-- [ ] 4. Pannello tempi di consumo
+- [x] 2. Pallet (EUR 80×120, 100×120 e formati personalizzati; livelli; rotazione; bordo rosso; contatori)
+- [x] 3. Macchinari (nome, colore, rettangolo o poligono, rotazione, duplica, zona di rispetto)
+- [x] 4. Pannello tempi di consumo (autonomia del pallet in uso, prossimo cambio, riepilogo per macchinario)
+
+### Regole di calcolo
+
+- **Bordo rosso**: l'elemento esce dal perimetro, si sovrappone in pianta a un altro elemento,
+  oppure (solo pallet) entra nella zona di rispetto di un macchinario.
+- **Autonomia** = pezzi per pallet ÷ consumo orario, calcolata sul solo pallet in uso (un livello).
+  Il consumo si inserisce in pezzi/ora oppure in secondi/pezzo.
+- **Prossimo cambio** = ora attuale + autonomia; se si registra l'avvio del pallet
+  ("Avviato adesso"), il conteggio parte da quell'istante.
 
 ## Installazione in locale
 
@@ -60,3 +69,5 @@ types/               tipi TypeScript condivisi
 | Sposta la vista | trascina lo sfondo | trascina con un dito |
 | Sposta un vertice | trascina il cerchio | trascina il cerchio |
 | Disegna un poligono | clic sui vertici, clic sul primo o Invio per chiudere, Esc per annullare | tap sui vertici |
+| Seleziona pallet/macchina | clic | tap |
+| Ruota / duplica / elimina | R / Ctrl+D / Canc, oppure la barra in alto sul disegno | barra in alto sul disegno |

@@ -2,48 +2,78 @@
 // Stato globale dell'app (Zustand), salvato automaticamente in localStorage.
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { verticiL, verticiRettangolo } from '@/lib/geometria';
+import { centroVista } from '@/lib/centroVista';
+import { formatoDi, mezzoIngombro, verticiLocaliMacchina } from '@/lib/elementi';
+import { boundingBox, verticiL, verticiRettangolo } from '@/lib/geometria';
+import { nuovoId } from '@/lib/id';
+import { FORMATI_PREDEFINITI, normalizzaProgetto } from '@/lib/importExport';
+import { inserisciMedio } from '@/lib/poligoni';
+import { snapCentro } from '@/lib/snap';
 import type {
   DimensioniL,
   DimensioniRettangolo,
   FormaArea,
-  Impostazioni,
+  Macchina,
   Modalita,
+  Pallet,
   Progetto,
   Punto,
+  Selezione,
 } from '@/types/layout';
 
-/** Progetto iniziale: area rettangolare 20 × 15 m. */
+/** Progetto iniziale: area rettangolare 20 × 15 m, nessun pallet né macchinario. */
 function progettoIniziale(): Progetto {
   const dimRett = { larghezza: 2000, altezza: 1500 };
   return {
-    versione: 1,
+    versione: 2,
     area: { forma: 'rettangolo', vertici: verticiRettangolo(dimRett) },
     dimRett,
     dimL: { larghezza: 2000, altezza: 1500, larghezzaBraccio: 800, altezzaBraccio: 600 },
     impostazioni: { grigliaCm: 10, snap: true },
+    formati: FORMATI_PREDEFINITI,
+    pallets: [],
+    macchine: [],
   };
 }
+
+/** Colori proposti per i nuovi macchinari. */
+const COLORI_MACCHINE = ['#2563eb', '#16a34a', '#9333ea', '#ea580c', '#0891b2', '#db2777'];
 
 interface StatoLayout extends Progetto {
   // Stato di lavoro (non salvato)
   modalita: Modalita;
-  bozza: Punto[]; // vertici del poligono in fase di disegno
-  richiestaAdatta: number; // incrementato per chiedere al canvas di adattare la vista
+  bozza: Punto[];
+  richiestaAdatta: number;
+  selezione: Selezione;
 
-  // Area
+  // Area (punto 1)
   impostaForma: (forma: FormaArea) => void;
   impostaDimRett: (dim: Partial<DimensioniRettangolo>) => void;
   impostaDimL: (dim: Partial<DimensioniL>) => void;
   spostaVertice: (indice: number, punto: Punto) => void;
   inserisciVertice: (dopoIndice: number) => void;
   rimuoviVertice: (indice: number) => void;
-
-  // Disegno del poligono libero
   iniziaDisegno: () => void;
   aggiungiPuntoBozza: (punto: Punto) => void;
   chiudiBozza: () => void;
   annullaDisegno: () => void;
+
+  // Pallet (punto 2)
+  aggiungiPallet: (formatoId: string) => void;
+  aggiornaPallet: (id: string, modifiche: Partial<Pallet>) => void;
+  aggiungiFormato: (nome: string, larghezza: number, profondita: number) => void;
+  eliminaFormato: (id: string) => void;
+
+  // Macchinari (punto 3)
+  aggiungiMacchina: () => void;
+  aggiornaMacchina: (id: string, modifiche: Partial<Macchina>) => void;
+
+  // Azioni comuni sugli elementi
+  seleziona: (selezione: Selezione) => void;
+  spostaElemento: (tipo: 'pallet' | 'macchina', id: string, posizione: Punto) => void;
+  ruotaSelezione: () => void;
+  duplicaSelezione: () => void;
+  eliminaSelezione: () => void;
 
   // Impostazioni e progetto
   impostaGriglia: (cm: number) => void;
@@ -53,113 +83,242 @@ interface StatoLayout extends Progetto {
   nuovoProgetto: () => void;
 }
 
+const statoDiLavoro = { modalita: 'seleziona' as Modalita, bozza: [] as Punto[], selezione: null as Selezione };
+
 export const useLayoutStore = create<StatoLayout>()(
   persist(
-    (set, get) => ({
-      ...progettoIniziale(),
-      modalita: 'seleziona',
-      bozza: [],
-      richiestaAdatta: 0,
+    (set, get) => {
+      /** Posizione libera vicino al centro della vista, agganciata alla griglia. */
+      const posizioneNuova = (mezzaL: number, mezzaA: number): Punto => {
+        const { grigliaCm, snap } = get().impostazioni;
+        return snapCentro(centroVista(), mezzaL, mezzaA, grigliaCm, snap);
+      };
 
-      impostaForma: (forma) => {
-        const { dimRett, dimL, area } = get();
-        if (forma === 'rettangolo') set({ area: { forma, vertici: verticiRettangolo(dimRett) } });
-        else if (forma === 'L') set({ area: { forma, vertici: verticiL(dimL) } });
-        // Il poligono libero parte dai vertici attuali, che si possono poi modificare
-        else set({ area: { forma, vertici: area.vertici } });
-      },
+      /** Ingombro di un elemento (metà larghezza/altezza) per lo snap e la duplicazione. */
+      const ingombro = (tipo: 'pallet' | 'macchina', id: string) => {
+        const s = get();
+        if (tipo === 'pallet') {
+          const p = s.pallets.find((x) => x.id === id);
+          if (!p) return null;
+          const f = formatoDi(p, s.formati);
+          return mezzoIngombro(f.larghezza, f.profondita, p.rotazione);
+        }
+        const m = s.macchine.find((x) => x.id === id);
+        if (!m) return null;
+        const b = boundingBox(verticiLocaliMacchina(m));
+        return mezzoIngombro(b.larghezza, b.altezza, m.rotazione);
+      };
 
-      impostaDimRett: (dim) => {
-        const dimRett = { ...get().dimRett, ...dim };
-        set({ dimRett, area: { forma: 'rettangolo', vertici: verticiRettangolo(dimRett) } });
-      },
+      return {
+        ...progettoIniziale(),
+        ...statoDiLavoro,
+        richiestaAdatta: 0,
 
-      impostaDimL: (dim) => {
-        const dimL = { ...get().dimL, ...dim };
-        set({ dimL, area: { forma: 'L', vertici: verticiL(dimL) } });
-      },
+        // ---------- Area ----------
+        impostaForma: (forma) => {
+          const { dimRett, dimL, area } = get();
+          if (forma === 'rettangolo') set({ area: { forma, vertici: verticiRettangolo(dimRett) } });
+          else if (forma === 'L') set({ area: { forma, vertici: verticiL(dimL) } });
+          else set({ area: { forma, vertici: area.vertici } });
+        },
 
-      // Spostare un vertice trasforma l'area in poligono libero
-      spostaVertice: (indice, punto) =>
-        set((s) => ({
-          area: {
-            forma: 'poligono',
-            vertici: s.area.vertici.map((v, i) => (i === indice ? punto : v)),
-          },
-        })),
+        impostaDimRett: (dim) => {
+          const dimRett = { ...get().dimRett, ...dim };
+          set({ dimRett, area: { forma: 'rettangolo', vertici: verticiRettangolo(dimRett) } });
+        },
 
-      // Inserisce un nuovo vertice a metà del lato che segue "dopoIndice"
-      inserisciVertice: (dopoIndice) =>
-        set((s) => {
-          const v = s.area.vertici;
-          const a = v[dopoIndice];
-          const b = v[(dopoIndice + 1) % v.length];
-          const medio = { x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2) };
-          const nuovi = [...v.slice(0, dopoIndice + 1), medio, ...v.slice(dopoIndice + 1)];
-          return { area: { forma: 'poligono', vertici: nuovi } };
-        }),
+        impostaDimL: (dim) => {
+          const dimL = { ...get().dimL, ...dim };
+          set({ dimL, area: { forma: 'L', vertici: verticiL(dimL) } });
+        },
 
-      rimuoviVertice: (indice) =>
-        set((s) => {
-          if (s.area.vertici.length <= 3) return {};
-          return {
-            area: { forma: 'poligono', vertici: s.area.vertici.filter((_, i) => i !== indice) },
+        spostaVertice: (indice, punto) =>
+          set((s) => ({
+            area: { forma: 'poligono', vertici: s.area.vertici.map((v, i) => (i === indice ? punto : v)) },
+          })),
+
+        inserisciVertice: (dopoIndice) =>
+          set((s) => ({ area: { forma: 'poligono', vertici: inserisciMedio(s.area.vertici, dopoIndice) } })),
+
+        rimuoviVertice: (indice) =>
+          set((s) => {
+            if (s.area.vertici.length <= 3) return {};
+            return { area: { forma: 'poligono', vertici: s.area.vertici.filter((_, i) => i !== indice) } };
+          }),
+
+        iniziaDisegno: () => set({ modalita: 'disegnaArea', bozza: [], selezione: null }),
+        aggiungiPuntoBozza: (punto) => set((s) => ({ bozza: [...s.bozza, punto] })),
+        chiudiBozza: () => {
+          const { bozza } = get();
+          if (bozza.length < 3) return;
+          set({ area: { forma: 'poligono', vertici: bozza }, bozza: [], modalita: 'seleziona' });
+        },
+        annullaDisegno: () => set({ bozza: [], modalita: 'seleziona' }),
+
+        // ---------- Pallet ----------
+        aggiungiPallet: (formatoId) => {
+          const s = get();
+          const formato = s.formati.find((f) => f.id === formatoId);
+          if (!formato) return;
+          const numero = s.pallets.reduce((max, p) => Math.max(max, p.numero), 0) + 1;
+          const pos = posizioneNuova(formato.larghezza / 2, formato.profondita / 2);
+          const pallet: Pallet = {
+            id: nuovoId('pal'),
+            numero,
+            formatoId,
+            x: pos.x,
+            y: pos.y,
+            rotazione: 0,
+            livelli: 1,
+            pezziPerPallet: 0,
+            consumo: 0,
+            unitaConsumo: 'pzOra',
+            macchinaId: null,
+            avvio: null,
           };
-        }),
+          set({ pallets: [...s.pallets, pallet], selezione: { tipo: 'pallet', id: pallet.id } });
+        },
 
-      iniziaDisegno: () => set({ modalita: 'disegnaArea', bozza: [] }),
+        aggiornaPallet: (id, modifiche) =>
+          set((s) => ({ pallets: s.pallets.map((p) => (p.id === id ? { ...p, ...modifiche } : p)) })),
 
-      aggiungiPuntoBozza: (punto) => set((s) => ({ bozza: [...s.bozza, punto] })),
+        aggiungiFormato: (nome, larghezza, profondita) =>
+          set((s) => ({
+            formati: [...s.formati, { id: nuovoId('fmt'), nome: nome.trim() || `${larghezza}×${profondita}`, larghezza, profondita }],
+          })),
 
-      chiudiBozza: () => {
-        const { bozza } = get();
-        if (bozza.length < 3) return;
-        set({ area: { forma: 'poligono', vertici: bozza }, bozza: [], modalita: 'seleziona' });
-      },
+        // Un formato si elimina solo se non è predefinito e nessun pallet lo usa
+        eliminaFormato: (id) =>
+          set((s) => {
+            const formato = s.formati.find((f) => f.id === id);
+            if (!formato || formato.predefinito || s.pallets.some((p) => p.formatoId === id)) return {};
+            return { formati: s.formati.filter((f) => f.id !== id) };
+          }),
 
-      annullaDisegno: () => set({ bozza: [], modalita: 'seleziona' }),
+        // ---------- Macchinari ----------
+        aggiungiMacchina: () => {
+          const s = get();
+          const indice = s.macchine.length;
+          const pos = posizioneNuova(100, 75);
+          const macchina: Macchina = {
+            id: nuovoId('mac'),
+            nome: `Macchina ${indice + 1}`,
+            colore: COLORI_MACCHINE[indice % COLORI_MACCHINE.length],
+            forma: 'rettangolo',
+            larghezza: 200,
+            profondita: 150,
+            vertici: [],
+            x: pos.x,
+            y: pos.y,
+            rotazione: 0,
+            zonaRispetto: 0,
+          };
+          set({ macchine: [...s.macchine, macchina], selezione: { tipo: 'macchina', id: macchina.id } });
+        },
 
-      impostaGriglia: (cm) =>
-        set((s) => ({ impostazioni: { ...s.impostazioni, grigliaCm: Math.max(1, cm) } })),
+        aggiornaMacchina: (id, modifiche) =>
+          set((s) => ({ macchine: s.macchine.map((m) => (m.id === id ? { ...m, ...modifiche } : m)) })),
 
-      impostaSnap: (attivo) => set((s) => ({ impostazioni: { ...s.impostazioni, snap: attivo } })),
+        // ---------- Azioni comuni ----------
+        seleziona: (selezione) => set({ selezione }),
 
-      adattaVista: () => set((s) => ({ richiestaAdatta: s.richiestaAdatta + 1 })),
+        spostaElemento: (tipo, id, posizione) => {
+          if (tipo === 'pallet') get().aggiornaPallet(id, posizione);
+          else get().aggiornaMacchina(id, posizione);
+        },
 
-      caricaProgetto: (p) =>
-        set((s) => ({ ...p, modalita: 'seleziona', bozza: [], richiestaAdatta: s.richiestaAdatta + 1 })),
+        // Pallet: alterna 0°/90°. Macchinari: +90° (la forma può non essere simmetrica)
+        ruotaSelezione: () => {
+          const { selezione, pallets, macchine, impostazioni } = get();
+          if (!selezione) return;
+          if (selezione.tipo === 'pallet') {
+            const p = pallets.find((x) => x.id === selezione.id);
+            if (!p) return;
+            const rotazione = (p.rotazione + 90) % 180;
+            const i = ingombro('pallet', p.id)!;
+            // Dopo la rotazione l'ingombro si scambia: riaggancia alla griglia
+            const pos = snapCentro({ x: p.x, y: p.y }, i.mezzaA, i.mezzaL, impostazioni.grigliaCm, impostazioni.snap);
+            get().aggiornaPallet(p.id, { rotazione, ...pos });
+          } else {
+            const m = macchine.find((x) => x.id === selezione.id);
+            if (!m) return;
+            const i = ingombro('macchina', m.id)!;
+            const pos = snapCentro({ x: m.x, y: m.y }, i.mezzaA, i.mezzaL, impostazioni.grigliaCm, impostazioni.snap);
+            get().aggiornaMacchina(m.id, { rotazione: (m.rotazione + 90) % 360, ...pos });
+          }
+        },
 
-      nuovoProgetto: () =>
-        set((s) => ({
-          ...progettoIniziale(),
-          modalita: 'seleziona',
-          bozza: [],
-          richiestaAdatta: s.richiestaAdatta + 1,
-        })),
-    }),
+        // Il duplicato viene affiancato a destra: comodo per posare file di pallet
+        duplicaSelezione: () => {
+          const s = get();
+          const sel = s.selezione;
+          if (!sel) return;
+          const i = ingombro(sel.tipo, sel.id);
+          if (!i) return;
+          if (sel.tipo === 'pallet') {
+            const p = s.pallets.find((x) => x.id === sel.id)!;
+            const numero = s.pallets.reduce((max, x) => Math.max(max, x.numero), 0) + 1;
+            const copia: Pallet = { ...p, id: nuovoId('pal'), numero, x: p.x + i.mezzaL * 2, avvio: null };
+            set({ pallets: [...s.pallets, copia], selezione: { tipo: 'pallet', id: copia.id } });
+          } else {
+            const m = s.macchine.find((x) => x.id === sel.id)!;
+            const distanza = i.mezzaL * 2 + Math.max(m.zonaRispetto * 2, 50);
+            const copia: Macchina = { ...m, id: nuovoId('mac'), nome: `${m.nome} (copia)`, x: m.x + distanza };
+            set({ macchine: [...s.macchine, copia], selezione: { tipo: 'macchina', id: copia.id } });
+          }
+        },
+
+        // Eliminando un macchinario, i pallet collegati restano senza macchinario
+        eliminaSelezione: () => {
+          const { selezione } = get();
+          if (!selezione) return;
+          if (selezione.tipo === 'pallet') {
+            set((s) => ({ pallets: s.pallets.filter((p) => p.id !== selezione.id), selezione: null }));
+          } else {
+            set((s) => ({
+              macchine: s.macchine.filter((m) => m.id !== selezione.id),
+              pallets: s.pallets.map((p) => (p.macchinaId === selezione.id ? { ...p, macchinaId: null } : p)),
+              selezione: null,
+            }));
+          }
+        },
+
+        // ---------- Impostazioni e progetto ----------
+        impostaGriglia: (cm) => set((s) => ({ impostazioni: { ...s.impostazioni, grigliaCm: Math.max(1, cm) } })),
+        impostaSnap: (attivo) => set((s) => ({ impostazioni: { ...s.impostazioni, snap: attivo } })),
+        adattaVista: () => set((s) => ({ richiestaAdatta: s.richiestaAdatta + 1 })),
+        caricaProgetto: (p) => set((s) => ({ ...p, ...statoDiLavoro, richiestaAdatta: s.richiestaAdatta + 1 })),
+        nuovoProgetto: () =>
+          set((s) => ({ ...progettoIniziale(), ...statoDiLavoro, richiestaAdatta: s.richiestaAdatta + 1 })),
+      };
+    },
     {
       name: 'pianificazione-area-v1',
+      version: 2,
       storage: createJSONStorage(() => localStorage),
+      // Aggiorna i salvataggi della versione precedente (senza pallet e macchinari)
+      migrate: (salvato): Progetto => normalizzaProgetto(salvato) ?? progettoIniziale(),
       // Salva solo i dati del progetto, non lo stato di lavoro
-      partialize: (s): Progetto => ({
-        versione: s.versione,
-        area: s.area,
-        dimRett: s.dimRett,
-        dimL: s.dimL,
-        impostazioni: s.impostazioni,
-      }),
+      partialize: (s): Progetto => progettoDa(s),
     },
   ),
 );
 
-/** Estrae il progetto (solo dati) dallo stato, per l'esportazione. */
-export function progettoCorrente(): Progetto {
-  const s = useLayoutStore.getState();
+/** Estrae i soli dati del progetto dallo stato. */
+function progettoDa(s: Progetto): Progetto {
   return {
-    versione: 1,
+    versione: 2,
     area: s.area,
     dimRett: s.dimRett,
     dimL: s.dimL,
-    impostazioni: s.impostazioni as Impostazioni,
+    impostazioni: s.impostazioni,
+    formati: s.formati,
+    pallets: s.pallets,
+    macchine: s.macchine,
   };
+}
+
+/** Progetto corrente, per l'esportazione. */
+export function progettoCorrente(): Progetto {
+  return progettoDa(useLayoutStore.getState());
 }

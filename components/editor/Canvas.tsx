@@ -4,13 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 import Konva from 'konva';
 import { Layer, Stage } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
+import { impostaCentroVista } from '@/lib/centroVista';
+import { formatoDi } from '@/lib/elementi';
 import { boundingBox, distanza } from '@/lib/geometria';
 import { snapPunto } from '@/lib/snap';
+import { useConflitti } from '@/lib/useConflitti';
 import { useDimensioni } from '@/lib/useDimensioni';
 import { useLayoutStore } from '@/store/useLayoutStore';
 import type { Punto, Vista } from '@/types/layout';
+import AzioniSelezione from './AzioniSelezione';
 import BozzaPoligono from './BozzaPoligono';
 import Griglia from './Griglia';
+import MacchinaShape from './MacchinaShape';
+import PalletShape from './PalletShape';
 import Perimetro from './Perimetro';
 import QuoteLati from './QuoteLati';
 
@@ -41,6 +47,12 @@ export default function Canvas() {
   const aggiungiPuntoBozza = useLayoutStore((s) => s.aggiungiPuntoBozza);
   const chiudiBozza = useLayoutStore((s) => s.chiudiBozza);
   const annullaDisegno = useLayoutStore((s) => s.annullaDisegno);
+  const pallets = useLayoutStore((s) => s.pallets);
+  const macchine = useLayoutStore((s) => s.macchine);
+  const formati = useLayoutStore((s) => s.formati);
+  const selezione = useLayoutStore((s) => s.selezione);
+  const seleziona = useLayoutStore((s) => s.seleziona);
+  const conflitti = useConflitti();
 
   const inDisegno = modalita === 'disegnaArea';
   const pronto = larghezza > 0 && altezza > 0;
@@ -64,6 +76,12 @@ export default function Canvas() {
     // Volutamente non dipende da "vertici": la vista non deve cambiare mentre si trascina
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [richiestaAdatta, pronto]);
+
+  // Memorizza il centro della vista: i nuovi pallet e macchinari compaiono lì
+  useEffect(() => {
+    if (!pronto) return;
+    impostaCentroVista({ x: (larghezza / 2 - vista.x) / vista.scala, y: (altezza / 2 - vista.y) / vista.scala });
+  }, [vista, larghezza, altezza, pronto]);
 
   // Tastiera: Invio chiude il poligono, Esc annulla il disegno
   useEffect(() => {
@@ -124,9 +142,12 @@ export default function Canvas() {
   const vicinoAlPrimo = (p: Punto | null) =>
     !!p && bozza.length >= 3 && distanza(p, bozza[0]) * vista.scala < RAGGIO_CHIUSURA;
 
-  /** Clic/tap: in modalità disegno aggiunge un vertice o chiude il poligono. */
+  /** Clic/tap: in modalità disegno aggiunge un vertice; altrimenti un clic sullo sfondo toglie la selezione. */
   const gestisciClic = (e: KonvaEventObject<Event>) => {
-    if (!inDisegno) return;
+    if (!inDisegno) {
+      if (e.target === e.target.getStage()) seleziona(null);
+      return;
+    }
     const p = puntoMondo(e);
     if (!p) return;
     if (vicinoAlPrimo(p)) chiudiBozza();
@@ -164,6 +185,25 @@ export default function Canvas() {
           </Layer>
           <Layer>
             <Perimetro scala={vista.scala} modificabile={!inDisegno} />
+            {macchine.map((m) => (
+              <MacchinaShape
+                key={m.id}
+                macchina={m}
+                selezionata={selezione?.id === m.id}
+                inConflitto={conflitti.has(m.id)}
+                trascinabile={!inDisegno}
+              />
+            ))}
+            {pallets.map((p) => (
+              <PalletShape
+                key={p.id}
+                pallet={p}
+                formato={formatoDi(p, formati)}
+                selezionato={selezione?.id === p.id}
+                inConflitto={conflitti.has(p.id)}
+                trascinabile={!inDisegno}
+              />
+            ))}
             {!inDisegno && <QuoteLati vertici={vertici} scala={vista.scala} />}
             {inDisegno && (
               <BozzaPoligono
@@ -176,6 +216,8 @@ export default function Canvas() {
           </Layer>
         </Stage>
       )}
+
+      <AzioniSelezione />
 
       {/* Barra di stato: coordinate del cursore e scala */}
       <div className="canvas-info">
