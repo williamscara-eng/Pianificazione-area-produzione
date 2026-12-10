@@ -1,0 +1,97 @@
+/* Stili globali dell'applicazione */
+:root {
+  --blu: #2563eb;
+  --blu-scuro: #1e3a8a;
+  --bordo: #e2e8f0;
+  --testo: #0f172a;
+  --testo-tenue: #64748b;
+  --sfondo: #ffffff;
+  --sfondo-canvas: #f8fafc;
+  --rosso: #dc2626;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  color: var(--testo);
+  background: var(--sfondo);
+}
+
+/* Struttura */
+.app { display: flex; flex-direction: column; height: 100dvh; }
+.corpo { flex: 1; display: flex; min-height: 0; }
+.caricamento { padding: 2rem; color: var(--testo-tenue); }
+
+/* Barra superiore */
+.barra {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem;
+  padding: 0.5rem 1rem; border-bottom: 1px solid var(--bordo);
+}
+.barra h1 { font-size: 1rem; margin: 0; margin-right: auto; }
+.barra-gruppo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.barra-campo { display: flex; align-items: center; gap: 0.35rem; }
+.barra select { padding: 0.25rem; border: 1px solid var(--bordo); border-radius: 6px; }
+
+/* Canvas */
+.canvas-contenitore {
+  flex: 1; position: relative; overflow: hidden; min-width: 0;
+  background: var(--sfondo-canvas); touch-action: none;
+}
+.canvas-info {
+  position: absolute; left: 0.5rem; bottom: 0.5rem; max-width: calc(100% - 1rem);
+  padding: 0.25rem 0.5rem; border-radius: 6px; font-size: 12px;
+  background: rgba(255, 255, 255, 0.9); color: var(--testo-tenue); pointer-events: none;
+}
+
+/* Pannello laterale */
+.pannello { width: 360px; overflow-y: auto; border-left: 1px solid var(--bordo); padding: 1rem; }
+.sezione h2 { font-size: 1rem; margin: 0 0 0.75rem; }
+.sezione h3 { font-size: 0.9rem; margin: 1rem 0 0.5rem; }
+.nota { color: var(--testo-tenue); font-size: 12px; margin: 0.5rem 0; }
+
+/* Pulsanti */
+.gruppo-pulsanti { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; }
+.pulsante {
+  padding: 0.35rem 0.7rem; border-radius: 6px; border: 1px solid var(--bordo);
+  background: #fff; color: var(--testo); cursor: pointer; font: inherit;
+}
+.pulsante:hover:not(:disabled) { border-color: var(--blu); }
+.pulsante:disabled { opacity: 0.45; cursor: not-allowed; }
+.pulsante-primario { background: var(--blu); border-color: var(--blu); color: #fff; }
+.pulsante-pericolo { color: var(--rosso); }
+.pulsante-attivo { background: #dbeafe; border-color: var(--blu); color: var(--blu-scuro); font-weight: 600; }
+
+/* Campi numerici */
+.griglia-campi { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.campo { display: flex; flex-direction: column; gap: 0.2rem; }
+.campo-etichetta { font-size: 12px; color: var(--testo-tenue); }
+.campo-input { display: flex; align-items: center; gap: 0.25rem; }
+.campo input {
+  width: 100%; padding: 0.3rem 0.4rem; border: 1px solid var(--bordo); border-radius: 6px; font: inherit;
+}
+.campo input:focus { outline: 2px solid #bfdbfe; border-color: var(--blu); }
+.campo-unita { font-size: 12px; color: var(--testo-tenue); }
+
+/* Riepilogo */
+.riepilogo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.75rem 0 0; }
+.riepilogo div { background: var(--sfondo-canvas); border-radius: 6px; padding: 0.5rem; }
+.riepilogo dt { font-size: 11px; color: var(--testo-tenue); }
+.riepilogo dd { margin: 0; font-weight: 600; }
+
+/* Tabella coordinate */
+.tabella { width: 100%; border-collapse: collapse; }
+.tabella th { text-align: left; font-size: 11px; color: var(--testo-tenue); font-weight: 500; padding: 0.2rem; }
+.tabella td { padding: 0.15rem 0.2rem; }
+.tabella-azioni { white-space: nowrap; }
+.tabella-azioni .pulsante { padding: 0.2rem 0.45rem; margin-left: 0.15rem; }
+
+/* Mobile: canvas sopra, pannello sotto */
+@media (max-width: 800px) {
+  .corpo { flex-direction: column; }
+  .canvas-contenitore { flex: none; height: 55dvh; }
+  .pannello { width: auto; flex: 1; border-left: 0; border-top: 1px solid var(--bordo); }
+}
