@@ -64,6 +64,14 @@ export interface Pallet {
   avvio: number | null; // istante (ms) in cui il pallet in uso è stato avviato; null = calcolo dall'ora attuale
 }
 
+/** Produzione di un macchinario: capacità e pallet su cui viene messa la merce prodotta. */
+export interface ProduzioneMacchina {
+  capacita: number; // valore nell'unità scelta
+  unita: UnitaConsumo; // pezzi/ora oppure secondi/pezzo
+  formatoId: string | null; // formato del pallet in uscita
+  pezziPerPallet: number; // pezzi prodotti che stanno su un pallet
+}
+
 /** Forma del macchinario. */
 export type FormaMacchina = 'rettangolo' | 'poligono';
 
@@ -80,6 +88,7 @@ export interface Macchina {
   y: number;
   rotazione: number; // 0, 90, 180, 270 gradi
   zonaRispetto: number; // cm attorno alla macchina, 0 = nessuna
+  produzione?: ProduzioneMacchina; // facoltativa: i progetti salvati prima non ce l'hanno
 }
 
 /** Elemento selezionato nel disegno. */

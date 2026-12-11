@@ -13,6 +13,7 @@ esportare o importare in JSON.
 - [x] 2. Pallet (EUR 80×120, 100×120 e formati personalizzati; livelli; rotazione; bordo rosso; contatori)
 - [x] 3. Macchinari (nome, colore, rettangolo o poligono, rotazione, duplica, zona di rispetto)
 - [x] 4. Pannello tempi di consumo (autonomia del pallet in uso, prossimo cambio, riepilogo per macchinario)
+- [x] 5. Capacità di produzione per macchinario (pallet in uscita: formato e pezzi; tempo per pallet e pallet/ora)
 
 ### Regole di calcolo
 
