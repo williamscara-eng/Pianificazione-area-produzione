@@ -5,6 +5,7 @@ import '@/app/compilazione.css';
 import CampoNumero from '@/components/ui/CampoNumero';
 import Pulsante from '@/components/ui/Pulsante';
 import { formatoDi } from '@/lib/elementi';
+import { efficienzaMacchina, fermiDi } from '@/lib/fermi';
 import { autonomiaOre, cambioPrevisto, formattaDurata, formattaOrario } from '@/lib/tempi';
 import { useAdesso } from '@/lib/useAdesso';
 import { useLayoutStore } from '@/store/useLayoutStore';
@@ -19,6 +20,7 @@ export default function PannelloTempi() {
   const selezione = useLayoutStore((s) => s.selezione);
   const seleziona = useLayoutStore((s) => s.seleziona);
   const aggiornaPallet = useLayoutStore((s) => s.aggiornaPallet);
+  const aggiornaMacchina = useLayoutStore((s) => s.aggiornaMacchina);
   const adesso = useAdesso();
 
   const ordinati = [...pallets].sort((a, b) => a.numero - b.numero);
@@ -47,6 +49,10 @@ export default function PannelloTempi() {
           macchine={macchine}
           adesso={adesso}
           onSelezionaPallet={(id) => seleziona({ tipo: 'pallet', id })}
+          onCambiaFermi={(id, modifiche) => {
+            const m = macchine.find((x) => x.id === id);
+            if (m) aggiornaMacchina(id, { fermi: { ...fermiDi(m), ...modifiche } });
+          }}
         />
       )}
 
@@ -104,6 +110,7 @@ export default function PannelloTempi() {
           adesso={adesso}
           onSeleziona={() => seleziona({ tipo: 'pallet', id: p.id })}
           onCambia={(modifiche) => aggiornaPallet(p.id, modifiche)}
+          efficienza={efficienzaMacchina(macchine.find((m) => m.id === p.macchinaId))}
           spuntato={sceltiValidi.includes(p.id)}
           onSpunta={(attivo) => spunta(p.id, attivo)}
         />
@@ -133,6 +140,7 @@ interface PropsScheda {
   adesso: number;
   onSeleziona: () => void;
   onCambia: (modifiche: Partial<Pallet>) => void;
+  efficienza: number; // quota di tempo in cui la macchina lavora (fermi esclusi)
   spuntato: boolean;
   onSpunta: (attivo: boolean) => void;
 }
@@ -146,11 +154,12 @@ function SchedaTempiPallet({
   adesso,
   onSeleziona,
   onCambia,
+  efficienza,
   spuntato,
   onSpunta,
 }: PropsScheda) {
-  const ore = autonomiaOre(p);
-  const cambio = cambioPrevisto(p, adesso);
+  const ore = autonomiaOre(p, efficienza);
+  const cambio = cambioPrevisto(p, adesso, efficienza);
   const mancano = cambio !== null ? (cambio - adesso) / 3600000 : null;
 
   return (
@@ -193,6 +202,9 @@ function SchedaTempiPallet({
       </div>
 
       {/* Risultati */}
+      {efficienza < 1 && (
+        <p className="nota">Fermi del macchinario inclusi: lavora il {Math.round(efficienza * 100)}% del turno.</p>
+      )}
       {ore === null ? (
         <p className="nota">Inserisci pezzi per pallet e consumo per calcolare l&apos;autonomia.</p>
       ) : (

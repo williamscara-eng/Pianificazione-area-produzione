@@ -1,6 +1,7 @@
 'use client';
 // Pannello produzione: per ogni macchinario capacità, formato e quantità del pallet in uscita.
 import CampoNumero from '@/components/ui/CampoNumero';
+import { efficienzaMacchina } from '@/lib/fermi';
 import { capacitaPezziOra, orePerPallet, palletOra, produzioneDi, totaliPerFormato } from '@/lib/produzione';
 import { formattaDurata } from '@/lib/tempi';
 import { useLayoutStore } from '@/store/useLayoutStore';
@@ -81,9 +82,12 @@ interface PropsScheda {
 /** Scheda di un macchinario: dati di produzione e risultati. */
 function SchedaProduzione({ macchina: m, formati, selezionata, onSeleziona, onCambia }: PropsScheda) {
   const p = produzioneDi(m);
-  const ore = orePerPallet(p);
-  const perOra = palletOra(p);
-  const velocita = capacitaPezziOra(p);
+  // Valori medi al netto dei fermi (pause e risettaggi impostati nella scheda Tempi)
+  const quota = efficienzaMacchina(m);
+  const ore = orePerPallet(p, quota);
+  const perOra = palletOra(p, quota);
+  const velocita = capacitaPezziOra(p, quota);
+  const nominale = capacitaPezziOra(p);
   const formato = formati.find((f) => f.id === p.formatoId);
 
   return (
@@ -126,7 +130,7 @@ function SchedaProduzione({ macchina: m, formati, selezionata, onSeleziona, onCa
       ) : (
         <dl className="riepilogo">
           <div>
-            <dt>Capacità</dt>
+            <dt>{quota < 1 ? 'Capacità effettiva' : 'Capacità'}</dt>
             <dd>{Math.round(velocita).toLocaleString('it-IT')} pz/h</dd>
           </div>
           <div>
@@ -138,6 +142,12 @@ function SchedaProduzione({ macchina: m, formati, selezionata, onSeleziona, onCa
             <dd>{decimale(perOra ?? 0)}</dd>
           </div>
         </dl>
+      )}
+      {ore !== null && quota < 1 && (
+        <p className="nota">
+          Con i fermi impostati nella scheda Tempi la macchina lavora il {Math.round(quota * 100)}% del turno (nominale{' '}
+          {Math.round(nominale).toLocaleString('it-IT')} pz/h).
+        </p>
       )}
       {ore !== null && !formato && <p className="nota">Scegli il formato del pallet in uscita per i totali per formato.</p>}
     </div>

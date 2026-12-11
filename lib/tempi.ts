@@ -1,22 +1,27 @@
 // Calcoli dei tempi di consumo: autonomia del pallet in uso, prossimo cambio, riepilogo per macchinario.
+import { efficienzaMacchina } from '@/lib/fermi';
 import type { Macchina, Pallet } from '@/types/layout';
 
-/** Consumo in pezzi all'ora (0 se non impostato). */
-export function pezziOra(p: Pallet): number {
+/**
+ * Consumo medio in pezzi all'ora (0 se non impostato).
+ * "efficienza" (0–1) toglie i fermi della macchina: durante pause e risettaggi non si consuma.
+ */
+export function pezziOra(p: Pallet, efficienza = 1): number {
   if (!(p.consumo > 0)) return 0;
-  return p.unitaConsumo === 'pzOra' ? p.consumo : 3600 / p.consumo;
+  const nominale = p.unitaConsumo === 'pzOra' ? p.consumo : 3600 / p.consumo;
+  return nominale * efficienza;
 }
 
 /** Autonomia del pallet in uso, in ore (conta un solo livello). Null se mancano i dati. */
-export function autonomiaOre(p: Pallet): number | null {
-  const velocita = pezziOra(p);
+export function autonomiaOre(p: Pallet, efficienza = 1): number | null {
+  const velocita = pezziOra(p, efficienza);
   if (!(p.pezziPerPallet > 0) || velocita <= 0) return null;
   return p.pezziPerPallet / velocita;
 }
 
 /** Istante (ms) del prossimo cambio: dall'avvio registrato, altrimenti dall'ora attuale. */
-export function cambioPrevisto(p: Pallet, adesso: number): number | null {
-  const ore = autonomiaOre(p);
+export function cambioPrevisto(p: Pallet, adesso: number, efficienza = 1): number | null {
+  const ore = autonomiaOre(p, efficienza);
   if (ore === null) return null;
   return (p.avvio ?? adesso) + ore * 3600 * 1000;
 }
@@ -58,9 +63,10 @@ export function riepilogoMacchine(pallets: Pallet[], macchine: Macchina[], adess
 
   for (const p of pallets) {
     const gruppo = gruppi.find((g) => g.id === (macchine.some((m) => m.id === p.macchinaId) ? p.macchinaId : null))!;
+    const efficienza = efficienzaMacchina(macchine.find((m) => m.id === p.macchinaId));
     gruppo.pallets += 1;
-    gruppo.pezziOra += pezziOra(p);
-    const cambio = cambioPrevisto(p, adesso);
+    gruppo.pezziOra += pezziOra(p, efficienza);
+    const cambio = cambioPrevisto(p, adesso, efficienza);
     if (cambio !== null && (gruppo.primoCambio === null || cambio < gruppo.primoCambio)) {
       gruppo.primoCambio = cambio;
       gruppo.palletPrimoCambio = p.numero;
@@ -98,7 +104,7 @@ export function sommaTempiMacchine(pallets: Pallet[], macchine: Macchina[]): Som
   for (const p of [...pallets].sort((a, b) => a.numero - b.numero)) {
     const idGruppo = macchine.some((m) => m.id === p.macchinaId) ? p.macchinaId : null;
     const g = gruppi.find((x) => x.id === idGruppo)!;
-    const ore = autonomiaOre(p);
+    const ore = autonomiaOre(p, efficienzaMacchina(macchine.find((m) => m.id === p.macchinaId)));
     const oreConLivelli = ore === null ? null : ore * Math.max(1, p.livelli);
     g.righe.push({ id: p.id, numero: p.numero, livelli: p.livelli, ore, oreConLivelli });
     if (ore === null) g.senzaDati += 1;

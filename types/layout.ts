@@ -72,6 +72,13 @@ export interface ProduzioneMacchina {
   pezziPerPallet: number; // pezzi prodotti che stanno su un pallet
 }
 
+/** Tempi di fermo di un macchinario, riferiti a un turno di 8 ore. */
+export interface FermiMacchina {
+  pauseMinuti: number; // pause dell'operatore, minuti per turno
+  erroriTurno: number; // errori per turno che richiedono il risettaggio
+  minutiErrore: number; // minuti di fermo per ogni risettaggio
+}
+
 /** Forma del macchinario. */
 export type FormaMacchina = 'rettangolo' | 'poligono';
 
@@ -89,6 +96,7 @@ export interface Macchina {
   rotazione: number; // 0, 90, 180, 270 gradi
   zonaRispetto: number; // cm attorno alla macchina, 0 = nessuna
   produzione?: ProduzioneMacchina; // facoltativa: i progetti salvati prima non ce l'hanno
+  fermi?: FermiMacchina; // facoltativo, come sopra
 }
 
 /** Elemento selezionato nel disegno. */

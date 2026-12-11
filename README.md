@@ -19,6 +19,9 @@ esportare o importare in JSON.
 
 - **Bordo rosso**: l'elemento esce dal perimetro, si sovrappone in pianta a un altro elemento,
   oppure (solo pallet) entra nella zona di rispetto di un macchinario.
+- **Fermi macchina** (scheda Tempi, per ogni macchinario): pause operatore in minuti per turno di 8 h
+  e risettaggi = errori per turno × minuti per errore. La macchina lavora (480 − fermi) / 480 del turno:
+  consumo e capacità di produzione sono ridotti in proporzione (valori medi).
 - **Autonomia** = pezzi per pallet ÷ consumo orario, calcolata sul solo pallet in uso (un livello).
   Il consumo si inserisce in pezzi/ora oppure in secondi/pezzo.
 - **Prossimo cambio** = ora attuale + autonomia; se si registra l'avvio del pallet
