@@ -2,6 +2,7 @@
 // Pannello dell'area: forma, misure, disegno libero, spostamento, coordinate e superficie.
 import { useState } from 'react';
 import CampoNumero from '@/components/ui/CampoNumero';
+import CampoTesto from '@/components/ui/CampoTesto';
 import Pulsante from '@/components/ui/Pulsante';
 import { areaPoligono, perimetro } from '@/lib/geometria';
 import { formattaM, formattaM2 } from '@/lib/formato';
@@ -32,6 +33,10 @@ export default function PannelloArea() {
   const spostaConElementi = useLayoutStore((s) => s.spostaConElementi);
   const impostaSpostaConElementi = useLayoutStore((s) => s.impostaSpostaConElementi);
   const spostaArea = useLayoutStore((s) => s.spostaArea);
+  const zoneVietate = useLayoutStore((s) => s.zoneVietate);
+  const aggiungiZona = useLayoutStore((s) => s.aggiungiZona);
+  const aggiornaZona = useLayoutStore((s) => s.aggiornaZona);
+  const eliminaZona = useLayoutStore((s) => s.eliminaZona);
 
   // Spostamento preciso in cm
   const [spostamento, setSpostamento] = useState({ dx: 0, dy: 0 });
@@ -95,12 +100,43 @@ export default function PannelloArea() {
         Trascina i vertici sul disegno per modificarli: l&apos;area diventa un poligono libero.
       </p>
 
+      {/* Zone vietate: né pallet né macchinari */}
+      <h3>Zone vietate</h3>
+      <p className="nota">
+        Aree rosse dove non si possono posare pallet né macchinari: chi ci finisce sopra prende il bordo rosso. Trascina la
+        zona per spostarla e il cerchio in basso a destra per ridimensionarla.
+      </p>
+      <div className="gruppo-pulsanti">
+        <Pulsante variante="pericolo" disabled={inDisegno} onClick={aggiungiZona}>
+          + Aggiungi zona vietata
+        </Pulsante>
+      </div>
+      {zoneVietate.map((z) => (
+        <div key={z.id} className="scheda-elemento scheda-zona">
+          <div className="griglia-campi">
+            <CampoTesto etichetta="Nome" valore={z.nome} onCambia={(nome) => aggiornaZona(z.id, { nome })} />
+            <span />
+            <CampoNumero etichetta="X (sinistra)" unita="cm" valore={z.x} onCambia={(x) => aggiornaZona(z.id, { x })} />
+            <CampoNumero etichetta="Y (alto)" unita="cm" valore={z.y} onCambia={(y) => aggiornaZona(z.id, { y })} />
+            <CampoNumero etichetta="Larghezza" unita="cm" min={1} valore={z.larghezza} onCambia={(larghezza) => aggiornaZona(z.id, { larghezza })} />
+            <CampoNumero etichetta="Altezza" unita="cm" min={1} valore={z.altezza} onCambia={(altezza) => aggiornaZona(z.id, { altezza })} />
+          </div>
+          <div className="gruppo-pulsanti spazio-sopra">
+            <span className="nota">{formattaM2(z.larghezza * z.altezza)}</span>
+            <Pulsante variante="pericolo" onClick={() => eliminaZona(z.id)}>
+              Elimina
+            </Pulsante>
+          </div>
+        </div>
+      ))}
+
       {/* Spostamento dell'intera area */}
       <h3>Sposta area</h3>
       <label className="barra-campo">
         <input type="checkbox" checked={spostaConElementi} onChange={(e) => impostaSpostaConElementi(e.target.checked)} />
         Sposta insieme pallet e macchinari
       </label>
+      {zoneVietate.length > 0 && <p className="nota">Le zone vietate si spostano sempre insieme all&apos;area.</p>}
       <div className="gruppo-pulsanti spazio-sopra">
         {!inSpostamento ? (
           <Pulsante variante="primario" disabled={inDisegno} onClick={avviaSpostamentoArea}>

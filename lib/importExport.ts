@@ -43,6 +43,7 @@ export function normalizzaProgetto(dati: unknown): Progetto | null {
     formati: [...FORMATI_PREDEFINITI, ...personalizzati],
     pallets: Array.isArray(p.pallets) ? p.pallets : [],
     macchine: Array.isArray(p.macchine) ? p.macchine : [],
+    zoneVietate: Array.isArray(p.zoneVietate) ? p.zoneVietate : [],
   };
 }
 

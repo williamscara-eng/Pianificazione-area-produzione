@@ -19,6 +19,7 @@ import type {
   Progetto,
   Punto,
   Selezione,
+  ZonaVietata,
 } from '@/types/layout';
 
 /** Progetto iniziale: area rettangolare 20 × 15 m, nessun pallet né macchinario. */
@@ -33,6 +34,7 @@ function progettoIniziale(): Progetto {
     formati: FORMATI_PREDEFINITI,
     pallets: [],
     macchine: [],
+    zoneVietate: [],
   };
 }
 
@@ -62,6 +64,11 @@ interface StatoLayout extends Progetto {
   terminaSpostamentoArea: () => void;
   impostaSpostaConElementi: (attivo: boolean) => void;
   spostaArea: (dx: number, dy: number) => void;
+
+  // Zone vietate
+  aggiungiZona: () => void;
+  aggiornaZona: (id: string, modifiche: Partial<ZonaVietata>) => void;
+  eliminaZona: (id: string) => void;
 
   // Pallet (punto 2)
   aggiungiPallet: (formatoId: string) => void;
@@ -176,12 +183,34 @@ export const useLayoutStore = create<StatoLayout>()(
           const s = get();
           set({
             area: { forma: s.area.forma, vertici: trasla(s.area.vertici, dx, dy) },
+            // Le zone vietate fanno parte dell'area: si spostano sempre con lei
+            zoneVietate: s.zoneVietate.map((z) => ({ ...z, x: z.x + dx, y: z.y + dy })),
             ...(s.spostaConElementi && {
               pallets: s.pallets.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
               macchine: s.macchine.map((m) => ({ ...m, x: m.x + dx, y: m.y + dy })),
             }),
           });
         },
+
+        // ---------- Zone vietate ----------
+        aggiungiZona: () => {
+          const s = get();
+          const pos = posizioneNuova(100, 100); // centro della vista, angolo agganciato alla griglia
+          const zona: ZonaVietata = {
+            id: nuovoId('zon'),
+            nome: `Zona vietata ${s.zoneVietate.length + 1}`,
+            x: pos.x - 100,
+            y: pos.y - 100,
+            larghezza: 200,
+            altezza: 200,
+          };
+          set({ zoneVietate: [...s.zoneVietate, zona] });
+        },
+
+        aggiornaZona: (id, modifiche) =>
+          set((s) => ({ zoneVietate: s.zoneVietate.map((z) => (z.id === id ? { ...z, ...modifiche } : z)) })),
+
+        eliminaZona: (id) => set((s) => ({ zoneVietate: s.zoneVietate.filter((z) => z.id !== id) })),
 
         // ---------- Pallet ----------
         aggiungiPallet: (formatoId) => {
@@ -344,6 +373,7 @@ function progettoDa(s: Progetto): Progetto {
     formati: s.formati,
     pallets: s.pallets,
     macchine: s.macchine,
+    zoneVietate: s.zoneVietate ?? [],
   };
 }
 

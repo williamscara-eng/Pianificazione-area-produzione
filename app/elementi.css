@@ -70,3 +70,7 @@
 @media (max-width: 420px) {
   .griglia-3 { grid-template-columns: 1fr 1fr; }
 }
+
+/* Zone vietate nel pannello Area */
+.scheda-zona { border-color: #fecaca; background: #fef2f2; }
+.scheda-zona .gruppo-pulsanti { align-items: center; justify-content: space-between; }

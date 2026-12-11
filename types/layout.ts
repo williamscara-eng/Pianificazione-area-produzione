@@ -99,6 +99,16 @@ export interface Macchina {
   fermi?: FermiMacchina; // facoltativo, come sopra
 }
 
+/** Zona vietata: rettangolo dove non si possono posare pallet né macchinari. (x, y) = angolo in alto a sinistra. */
+export interface ZonaVietata {
+  id: string;
+  nome: string;
+  x: number;
+  y: number;
+  larghezza: number;
+  altezza: number;
+}
+
 /** Elemento selezionato nel disegno. */
 export type Selezione = { tipo: 'pallet' | 'macchina'; id: string } | null;
 
@@ -122,4 +132,5 @@ export interface Progetto {
   formati: FormatoPallet[];
   pallets: Pallet[];
   macchine: Macchina[];
+  zoneVietate: ZonaVietata[];
 }

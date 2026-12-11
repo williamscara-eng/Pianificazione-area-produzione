@@ -18,7 +18,8 @@ esportare o importare in JSON.
 ### Regole di calcolo
 
 - **Bordo rosso**: l'elemento esce dal perimetro, si sovrappone in pianta a un altro elemento,
-  oppure (solo pallet) entra nella zona di rispetto di un macchinario.
+  tocca una zona vietata (rettangoli rossi della scheda Area), oppure (solo pallet) entra nella
+  zona di rispetto di un macchinario.
 - **Fermi macchina** (scheda Tempi, per ogni macchinario): pause operatore in minuti per turno di 8 h
   e risettaggi = errori per turno × minuti per errore. La macchina lavora (480 − fermi) / 480 del turno:
   consumo e capacità di produzione sono ridotti in proporzione (valori medi).

@@ -9,5 +9,9 @@ export function useConflitti() {
   const pallets = useLayoutStore((s) => s.pallets);
   const macchine = useLayoutStore((s) => s.macchine);
   const formati = useLayoutStore((s) => s.formati);
-  return useMemo(() => calcolaConflitti(area, pallets, macchine, formati), [area, pallets, macchine, formati]);
+  const zoneVietate = useLayoutStore((s) => s.zoneVietate);
+  return useMemo(
+    () => calcolaConflitti(area, pallets, macchine, formati, zoneVietate),
+    [area, pallets, macchine, formati, zoneVietate],
+  );
 }

@@ -1,7 +1,7 @@
 // Geometria di pallet e macchinari nel mondo e controllo dei conflitti (bordo rosso).
-import { areaPoligono, verticiRettangolo } from '@/lib/geometria';
 import { allarga, areaIntersezione, rettangoloCentrato, trasforma } from '@/lib/poligoni';
-import type { FormatoPallet, Macchina, Pallet, Punto } from '@/types/layout';
+import { areaPoligono, trasla, verticiRettangolo } from '@/lib/geometria';
+import type { FormatoPallet, Macchina, Pallet, Punto, ZonaVietata } from '@/types/layout';
 
 const TOLLERANZA = 1; // cm²: sotto questa superficie non si considera sovrapposizione
 
@@ -37,13 +37,19 @@ export function zonaMacchina(m: Macchina): Punto[] | null {
   return m.zonaRispetto > 0 ? allarga(poligonoMacchina(m), m.zonaRispetto) : null;
 }
 
+/** Pianta di una zona vietata nel mondo. */
+export function poligonoZona(z: ZonaVietata): Punto[] {
+  return trasla(verticiRettangolo({ larghezza: z.larghezza, altezza: z.altezza }), z.x, z.y);
+}
+
 /** Motivi di un avviso su un elemento. */
-export type MotivoConflitto = 'fuori' | 'sovrapposto' | 'zona';
+export type MotivoConflitto = 'fuori' | 'sovrapposto' | 'zona' | 'vietata';
 
 export const DESCRIZIONE_MOTIVO: Record<MotivoConflitto, string> = {
   fuori: "esce dal perimetro dell'area",
   sovrapposto: 'si sovrappone a un altro elemento',
   zona: 'è dentro la zona di rispetto di una macchina',
+  vietata: 'è in una zona vietata',
 };
 
 /**
@@ -55,6 +61,7 @@ export function calcolaConflitti(
   pallets: Pallet[],
   macchine: Macchina[],
   formati: FormatoPallet[],
+  zoneVietate: ZonaVietata[] = [],
 ): Map<string, MotivoConflitto[]> {
   const risultato = new Map<string, MotivoConflitto[]>();
   const aggiungi = (id: string, motivo: MotivoConflitto) => {
@@ -68,8 +75,12 @@ export function calcolaConflitti(
     ...macchine.map((m) => ({ id: m.id, tipo: 'macchina' as const, poligono: poligonoMacchina(m), zona: zonaMacchina(m) })),
   ];
 
+  const zone = zoneVietate.map(poligonoZona);
+
   for (let i = 0; i < elementi.length; i++) {
     const a = elementi[i];
+    // Pallet o macchinario anche solo in parte dentro una zona vietata
+    if (zone.some((z) => areaIntersezione(a.poligono, z) > TOLLERANZA)) aggiungi(a.id, 'vietata');
     // Fuori dal perimetro: parte della pianta non è coperta dall'area
     if (area.length >= 3 && areaPoligono(a.poligono) - areaIntersezione(a.poligono, area) > TOLLERANZA) {
       aggiungi(a.id, 'fuori');

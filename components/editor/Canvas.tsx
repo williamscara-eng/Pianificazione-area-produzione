@@ -20,6 +20,7 @@ import MacchinaShape from './MacchinaShape';
 import PalletShape from './PalletShape';
 import Perimetro from './Perimetro';
 import QuoteLati from './QuoteLati';
+import ZonaVietataShape from './ZonaVietataShape';
 
 // Necessario per gestire il pizzico a due dita durante il trascinamento
 Konva.hitOnDragEnabled = true;
@@ -55,6 +56,7 @@ export default function Canvas() {
   const seleziona = useLayoutStore((s) => s.seleziona);
   const spostaConElementi = useLayoutStore((s) => s.spostaConElementi);
   const spostaArea = useLayoutStore((s) => s.spostaArea);
+  const zoneVietate = useLayoutStore((s) => s.zoneVietate);
   const conflitti = useConflitti();
 
   const inDisegno = modalita === 'disegnaArea';
@@ -245,6 +247,10 @@ export default function Canvas() {
                 attenuato={inDisegno}
                 afferrabile={inSpostamento}
               />
+              {/* Zone vietate: fanno parte dell'area e si spostano con lei */}
+              {zoneVietate.map((z) => (
+                <ZonaVietataShape key={z.id} zona={z} scala={vista.scala} modificabile={modalita === 'seleziona'} />
+              ))}
               {inSpostamento && spostaConElementi && elementi(false)}
               {!inDisegno && <QuoteLati vertici={vertici} scala={vista.scala} />}
             </Group>
