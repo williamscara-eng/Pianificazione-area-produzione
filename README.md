@@ -29,9 +29,13 @@ esportare o importare in JSON.
 - **Costi** = pezzi × (€ pezzo + € lavorazione) + scarti + fermi. Scarti = pezzi × % scarti × (€ pezzo + € lavorazione),
   il totale pezzi non cambia. Fermi = ore di fermo comprese nel tempo di lavoro × € fermo/h.
   Calcolati sul totale pezzi da fare della scheda Macchine.
-- **Consigli**: percorso = distanza in linea d'aria pallet → lato di ingresso × pallet da consumare
-  (sul totale pezzi, altrimenti per turno). Il layout consigliato avvicina i pallet all'ingresso senza
-  toccare macchine, zone di rispetto e vietate, altri pallet e lo spazio davanti alle uscite; si apre in un nuovo foglio.
+- **Consigli (FIFO)**: la merce in entrata si lavora con il metodo FIFO. Il layout consigliato mette il pallet in uso
+  (il primo arrivato: già avviato più vecchio, altrimenti numero più basso) davanti al lato di ingresso e gli altri in una
+  zona scorta separata (1 o 2 file, ogni pallet raggiungibile) nel punto libero più vicino, con il più vecchio nel posto
+  più vicino all'ingresso. Attorno a pallet, scorte e macchine resta libero lo spazio di manovra impostabile
+  (predefinito 120 cm); niente sovrapposizioni con zone di rispetto, zone vietate e spazio davanti alle uscite.
+  Percorso = distanza in linea d'aria pallet → ingresso × pallet da consumare. I pallet impilati restano impilati,
+  con un avviso perché il FIFO non è garantito. Il risultato si apre in un nuovo foglio.
 - **Autonomia** = pezzi per pallet ÷ consumo orario, calcolata sul solo pallet in uso (un livello).
   Il consumo si inserisce in pezzi/ora oppure in secondi/pezzo.
 - **Prossimo cambio** = ora attuale + autonomia; se si registra l'avvio del pallet

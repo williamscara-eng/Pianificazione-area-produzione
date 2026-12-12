@@ -33,6 +33,7 @@ export interface DimensioniL {
 export interface Impostazioni {
   grigliaCm: number;
   snap: boolean;
+  spazioManovra?: number; // cm liberi attorno a pallet e macchine per l'operatore (consigli di layout)
 }
 
 /** Formato di pallet (es. EUR 80×120). */

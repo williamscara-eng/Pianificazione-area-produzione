@@ -90,6 +90,7 @@ interface StatoLayout extends Progetto {
   // Impostazioni e progetto
   impostaGriglia: (cm: number) => void;
   impostaSnap: (attivo: boolean) => void;
+  impostaSpazioManovra: (cm: number) => void;
   adattaVista: () => void;
   caricaProgetto: (p: Progetto) => void;
   nuovoProgetto: () => void;
@@ -344,6 +345,7 @@ export const useLayoutStore = create<StatoLayout>()(
         // ---------- Impostazioni e progetto ----------
         impostaGriglia: (cm) => set((s) => ({ impostazioni: { ...s.impostazioni, grigliaCm: Math.max(1, cm) } })),
         impostaSnap: (attivo) => set((s) => ({ impostazioni: { ...s.impostazioni, snap: attivo } })),
+        impostaSpazioManovra: (cm) => set((s) => ({ impostazioni: { ...s.impostazioni, spazioManovra: Math.max(0, cm) } })),
         adattaVista: () => set((s) => ({ richiestaAdatta: s.richiestaAdatta + 1 })),
         caricaProgetto: (p) => set((s) => ({ ...p, ...statoDiLavoro, richiestaAdatta: s.richiestaAdatta + 1 })),
         nuovoProgetto: () =>
