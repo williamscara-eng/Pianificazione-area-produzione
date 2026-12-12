@@ -8,6 +8,7 @@ import PannelloPallet from '@/components/pannelli/PannelloPallet';
 import PannelloProduzione from '@/components/pannelli/PannelloProduzione';
 import PannelloTempi from '@/components/pannelli/PannelloTempi';
 import { useLayoutStore } from '@/store/useLayoutStore';
+import BarraFogli from './BarraFogli';
 import Canvas from './Canvas';
 
 const SCHEDE = [
@@ -69,6 +70,7 @@ export default function Editor() {
           {scheda === 'produzione' && <PannelloProduzione />}
         </aside>
       </div>
+      <BarraFogli />
     </div>
   );
 }

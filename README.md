@@ -28,6 +28,14 @@ esportare o importare in JSON.
 - **Prossimo cambio** = ora attuale + autonomia; se si registra l'avvio del pallet
   ("Avviato adesso"), il conteggio parte da quell'istante.
 
+## Fogli di lavoro
+
+In fondo allo schermo c'è una barra di fogli, come in Excel: ogni foglio è un progetto separato.
+
+- **+** → nuovo progetto vuoto, copia del foglio attuale oppure importazione da file JSON.
+- Tocca un foglio per aprirlo; tocca di nuovo quello attivo (o tasto destro) per rinominarlo, duplicarlo o eliminarlo.
+- "Nuovo" e "Importa JSON" nella barra in alto aprono sempre un nuovo foglio: il progetto attuale non viene sovrascritto.
+
 ## Installazione in locale
 
 Requisiti: Node.js 20 o superiore.

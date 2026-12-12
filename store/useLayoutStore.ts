@@ -23,7 +23,7 @@ import type {
 } from '@/types/layout';
 
 /** Progetto iniziale: area rettangolare 20 × 15 m, nessun pallet né macchinario. */
-function progettoIniziale(): Progetto {
+export function progettoIniziale(): Progetto {
   const dimRett = { larghezza: 2000, altezza: 1500 };
   return {
     versione: 2,

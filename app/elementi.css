@@ -74,3 +74,34 @@
 /* Zone vietate nel pannello Area */
 .scheda-zona { border-color: #fecaca; background: #fef2f2; }
 .scheda-zona .gruppo-pulsanti { align-items: center; justify-content: space-between; }
+
+/* Barra dei fogli in fondo (come Excel) */
+.barra-fogli {
+  position: relative; flex: none; display: flex; align-items: stretch; gap: 0.25rem;
+  border-top: 1px solid var(--bordo); background: #f1f5f9; padding: 0 0.5rem;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.foglio-aggiungi {
+  flex: none; width: 2.5rem; font: inherit; font-size: 1.3rem; border: 0; background: none; color: var(--blu); cursor: pointer;
+}
+.fogli-schede { display: flex; overflow-x: auto; gap: 2px; }
+.foglio {
+  flex: none; padding: 0.55rem 0.9rem; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
+  border: 1px solid transparent; border-top: 0; border-radius: 0 0 6px 6px; background: none; color: var(--testo-tenue);
+}
+.foglio-attivo {
+  background: #fff; color: #15803d; font-weight: 600; border-color: var(--bordo); box-shadow: inset 0 -3px 0 #15803d;
+}
+.foglio-freccia { font-size: 10px; }
+.menu-fogli {
+  position: absolute; bottom: calc(100% + 4px); left: 0.5rem; z-index: 20; min-width: 230px;
+  display: flex; flex-direction: column; background: #fff; border: 1px solid var(--bordo); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18); padding: 0.25rem;
+}
+.menu-fogli button {
+  text-align: left; padding: 0.6rem 0.75rem; font: inherit; border: 0; background: none; border-radius: 6px; cursor: pointer;
+}
+.menu-fogli button:hover:not(:disabled) { background: #f1f5f9; }
+.menu-fogli button:disabled { opacity: 0.4; cursor: not-allowed; }
+.menu-titolo { padding: 0.4rem 0.75rem; font-size: 12px; color: var(--testo-tenue); border-bottom: 1px solid var(--bordo); }
+.menu-pericolo { color: var(--rosso); }
