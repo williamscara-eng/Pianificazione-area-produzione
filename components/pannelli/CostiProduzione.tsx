@@ -1,5 +1,5 @@
 'use client';
-// Costi di produzione: tabella dei costi per macchinario e somma per turno e sul totale pezzi.
+// Costi di produzione: tabella dei costi per macchinario e somma sul totale pezzi da fare.
 import CampoNumero from '@/components/ui/CampoNumero';
 import { calcolaCosti, costiDi, formattaEuro, type RiepilogoCosti } from '@/lib/costi';
 import { formattaDurata } from '@/lib/tempi';
@@ -15,8 +15,7 @@ export default function CostiProduzione() {
   const cambia = (m: Macchina, modifiche: Partial<CostiMacchina>) =>
     aggiornaMacchina(m.id, { costi: { ...costiDi(m), ...modifiche } });
 
-  const risultati = macchine.map((m) => ({ m, turno: calcolaCosti(m, 'turno'), totale: calcolaCosti(m, 'totale') }));
-  const sommaTurno = risultati.reduce((s, r) => s + (r.turno?.totale ?? 0), 0);
+  const risultati = macchine.map((m) => ({ m, totale: calcolaCosti(m, 'totale') }));
   const sommaTotale = risultati.reduce((s, r) => s + (r.totale?.totale ?? 0), 0);
 
   return (
@@ -71,18 +70,16 @@ export default function CostiProduzione() {
       </div>
 
       <h3>Somma dei costi per macchina</h3>
-      {risultati.map(({ m, turno, totale }) => (
+      {risultati.map(({ m, totale }) => (
         <div key={m.id} className="scheda-elemento">
           <h3>
             <span className="pallino" style={{ background: m.colore }} />
             {m.nome}
           </h3>
-          {!turno && !totale ? (
-            <p className="nota">
-              Per calcolare i costi imposta la capacità (sopra) e/o il totale pezzi da fare (scheda Macchine).
-            </p>
+          {!totale ? (
+            <p className="nota">Per calcolare i costi imposta il totale pezzi da fare (scheda Macchine).</p>
           ) : (
-            <TabellaSomma turno={turno} totale={totale} />
+            <TabellaSomma totale={totale} />
           )}
           {totale && totale.fermo === null && (
             <p className="nota">Sul totale manca il costo dei fermi: imposta la capacità per sapere quante ore servono.</p>
@@ -94,21 +91,18 @@ export default function CostiProduzione() {
         <thead>
           <tr>
             <th>Tutte le macchine</th>
-            <th>Per turno</th>
             <th>Totale pezzi</th>
           </tr>
         </thead>
         <tbody>
-          {risultati.map(({ m, turno, totale }) => (
+          {risultati.map(({ m, totale }) => (
             <tr key={m.id}>
               <td>{m.nome}</td>
-              <td>{formattaEuro(turno?.totale ?? null)}</td>
               <td>{formattaEuro(totale?.totale ?? null)}</td>
             </tr>
           ))}
           <tr className="riga-totale">
             <td>Totale</td>
-            <td>{formattaEuro(sommaTurno)}</td>
             <td>{formattaEuro(sommaTotale)}</td>
           </tr>
         </tbody>
@@ -117,49 +111,39 @@ export default function CostiProduzione() {
   );
 }
 
-/** Voci di costo di una macchina, per turno di 8 ore e sul totale pezzi. */
-function TabellaSomma({ turno, totale }: { turno: RiepilogoCosti | null; totale: RiepilogoCosti | null }) {
-  const pz = (r: RiepilogoCosti | null) => (r ? `${Math.round(r.pezzi).toLocaleString('it-IT')} pz` : '—');
-  const righe: { voce: string; valore: (r: RiepilogoCosti) => number | null }[] = [
-    { voce: 'Materiale', valore: (r) => r.materiale },
-    { voce: 'Lavorazione', valore: (r) => r.lavorazione },
-    { voce: 'Scarti', valore: (r) => r.scarti },
-    { voce: 'Fermi', valore: (r) => r.fermo },
+/** Voci di costo di una macchina sul totale pezzi da fare. */
+function TabellaSomma({ totale }: { totale: RiepilogoCosti }) {
+  const righe: { voce: string; valore: number | null }[] = [
+    { voce: 'Materiale', valore: totale.materiale },
+    { voce: 'Lavorazione', valore: totale.lavorazione },
+    { voce: `Scarti (${Math.round(totale.pezziScartati).toLocaleString('it-IT')} pz)`, valore: totale.scarti },
+    { voce: 'Fermi', valore: totale.fermo },
   ];
   return (
     <table className="tabella tabella-dati">
       <thead>
         <tr>
           <th />
-          <th>Per turno 8 h</th>
-          <th>Totale pezzi</th>
-        </tr>
-        <tr className="testo-tenue">
-          <td />
-          <td>{pz(turno)}</td>
-          <td>
-            {pz(totale)}
-            {totale?.ore != null && ` · ${formattaDurata(totale.ore)}`}
-          </td>
+          <th>
+            {Math.round(totale.pezzi).toLocaleString('it-IT')} pz
+            {totale.ore != null && <span className="testo-tenue"> · {formattaDurata(totale.ore)}</span>}
+          </th>
         </tr>
       </thead>
       <tbody>
         {righe.map((r) => (
           <tr key={r.voce}>
             <td>{r.voce}</td>
-            <td>{formattaEuro(turno ? r.valore(turno) : null)}</td>
-            <td>{formattaEuro(totale ? r.valore(totale) : null)}</td>
+            <td>{formattaEuro(r.valore)}</td>
           </tr>
         ))}
         <tr className="riga-totale">
           <td>Totale</td>
-          <td>{formattaEuro(turno?.totale ?? null)}</td>
-          <td>{formattaEuro(totale?.totale ?? null)}</td>
+          <td>{formattaEuro(totale.totale)}</td>
         </tr>
         <tr className="testo-tenue">
           <td>€ per pezzo</td>
-          <td>{formattaEuro(turno?.costoPerPezzo ?? null)}</td>
-          <td>{formattaEuro(totale?.costoPerPezzo ?? null)}</td>
+          <td>{formattaEuro(totale.costoPerPezzo)}</td>
         </tr>
       </tbody>
     </table>

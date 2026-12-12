@@ -14,7 +14,7 @@ esportare o importare in JSON.
 - [x] 3. Macchinari (nome, colore, rettangolo o poligono, rotazione, duplica, zona di rispetto)
 - [x] 4. Pannello tempi di consumo (autonomia del pallet in uso, prossimo cambio, riepilogo per macchinario)
 - [x] 5. Capacità di produzione per macchinario (pallet in uscita: formato e pezzi; tempo per pallet e pallet/ora)
-- [x] Costi per macchina (pezzo, lavorazione, fermo €/h, % scarti) con somma per turno e sul totale pezzi
+- [x] Costi per macchina (pezzo, lavorazione, fermo €/h, % scarti) con somma sul totale pezzi
 - [x] Ingresso/uscita merce e totale pezzi per macchina (scheda Macchine, frecce sul disegno)
 - [x] 6. Consigli: movimentazioni, ingombri e layout consigliato in un nuovo foglio
 
@@ -28,7 +28,7 @@ esportare o importare in JSON.
   consumo e capacità di produzione sono ridotti in proporzione (valori medi).
 - **Costi** = pezzi × (€ pezzo + € lavorazione) + scarti + fermi. Scarti = pezzi × % scarti × (€ pezzo + € lavorazione),
   il totale pezzi non cambia. Fermi = ore di fermo comprese nel tempo di lavoro × € fermo/h.
-  Per turno: pezzi prodotti in 8 h con la capacità effettiva; sul totale: i pezzi da fare della scheda Macchine.
+  Calcolati sul totale pezzi da fare della scheda Macchine.
 - **Consigli**: percorso = distanza in linea d'aria pallet → lato di ingresso × pallet da consumare
   (sul totale pezzi, altrimenti per turno). Il layout consigliato avvicina i pallet all'ingresso senza
   toccare macchine, zone di rispetto e vietate, altri pallet e lo spazio davanti alle uscite; si apre in un nuovo foglio.
