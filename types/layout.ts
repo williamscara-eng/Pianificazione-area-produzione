@@ -79,6 +79,17 @@ export interface FermiMacchina {
   minutiErrore: number; // minuti di fermo per ogni risettaggio
 }
 
+/** Lato del macchinario (riferito alla macchina non ruotata): da qui entra o esce la merce. */
+export type Lato = 'sopra' | 'sotto' | 'sinistra' | 'destra';
+
+/** Costi di un macchinario. */
+export interface CostiMacchina {
+  costoPezzoGrezzo: number; // € per ogni pezzo da lavorare (materiale in ingresso)
+  costoLavorazione: number; // € di lavorazione per ogni pezzo lavorato
+  costoFermoOra: number; // € persi per ogni ora di fermo (pause e risettaggi)
+  scartiPercento: number; // previsione di scarti, % dei pezzi lavorati
+}
+
 /** Forma del macchinario. */
 export type FormaMacchina = 'rettangolo' | 'poligono';
 
@@ -97,6 +108,10 @@ export interface Macchina {
   zonaRispetto: number; // cm attorno alla macchina, 0 = nessuna
   produzione?: ProduzioneMacchina; // facoltativa: i progetti salvati prima non ce l'hanno
   fermi?: FermiMacchina; // facoltativo, come sopra
+  ingresso?: Lato; // lato da cui entra la merce da lavorare
+  uscita?: Lato; // lato da cui esce la merce prodotta
+  totalePezzi?: number; // pezzi che la macchina dovrà fare in totale
+  costi?: CostiMacchina;
 }
 
 /** Zona vietata: rettangolo dove non si possono posare pallet né macchinari. (x, y) = angolo in alto a sinistra. */

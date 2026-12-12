@@ -123,6 +123,11 @@ export function areaIntersezione(a: Punto[], b: Punto[]): number {
   return triangola(b).reduce((somma, t) => somma + areaPoligono(ritaglia(a, t)), 0);
 }
 
+/** Come areaIntersezione, ma con i triangoli di b già calcolati (più veloce nei calcoli ripetuti). */
+export function areaIntersezioneTriangoli(a: Punto[], triangoliB: Punto[][]): number {
+  return triangoliB.reduce((somma, t) => somma + areaPoligono(ritaglia(a, t)), 0);
+}
+
 /** Allarga il poligono di "distanza" cm verso l'esterno (angoli vivi, come una zona di rispetto). */
 export function allarga(poligono: Punto[], distanza: number): Punto[] {
   if (distanza <= 0) return poligono;

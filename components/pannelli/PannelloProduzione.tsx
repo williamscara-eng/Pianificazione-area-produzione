@@ -1,6 +1,7 @@
 'use client';
 // Pannello produzione: per ogni macchinario capacità, formato e quantità del pallet in uscita.
 import CampoNumero from '@/components/ui/CampoNumero';
+import CostiProduzione from './CostiProduzione';
 import { efficienzaMacchina } from '@/lib/fermi';
 import { capacitaPezziOra, orePerPallet, palletOra, produzioneDi, totaliPerFormato } from '@/lib/produzione';
 import { formattaDurata } from '@/lib/tempi';
@@ -67,6 +68,9 @@ export default function PannelloProduzione() {
           </table>
         </>
       )}
+
+      {/* Costi e somma per macchina */}
+      <CostiProduzione />
     </section>
   );
 }

@@ -105,3 +105,13 @@
 .menu-fogli button:disabled { opacity: 0.4; cursor: not-allowed; }
 .menu-titolo { padding: 0.4rem 0.75rem; font-size: 12px; color: var(--testo-tenue); border-bottom: 1px solid var(--bordo); }
 .menu-pericolo { color: var(--rosso); }
+
+/* Tabella dei costi: scorre in orizzontale sugli schermi stretti */
+.tabella-scorrevole { overflow-x: auto; }
+.tabella-costi { min-width: 420px; }
+.tabella-costi .campo input { min-width: 64px; }
+
+/* Elenco dei consigli */
+.elenco-consigli { list-style: none; padding: 0; margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 13px; }
+.elenco-consigli li { padding: 0.45rem 0.6rem; border-radius: 6px; background: #f8fafc; border: 1px solid var(--bordo); }
+.elenco-consigli .consiglio-avviso { background: #fff7ed; border-color: #fed7aa; }

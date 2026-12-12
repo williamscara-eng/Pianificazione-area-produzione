@@ -1,9 +1,10 @@
 'use client';
 // Macchinario sul disegno: forma personalizzata, colore, nome e zona di rispetto tratteggiata.
-import { Group, Line, Text } from 'react-konva';
+import { Arrow, Group, Line, Text } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { boundingBox } from '@/lib/geometria';
 import { mezzoIngombro, verticiLocaliMacchina, zonaMacchina } from '@/lib/elementi';
+import { latoLocale } from '@/lib/flussi';
 import { centraVertici } from '@/lib/poligoni';
 import { snapCentro } from '@/lib/snap';
 import { useLayoutStore } from '@/store/useLayoutStore';
@@ -83,6 +84,9 @@ export default function MacchinaShape({ macchina: m, selezionata, inConflitto, t
             listening={false}
           />
         )}
+        {/* Ingresso (verde, entra nella macchina) e uscita (arancione, esce dalla macchina) */}
+        {m.ingresso && <FrecciaLato macchina={m} lato={m.ingresso} entrata />}
+        {m.uscita && <FrecciaLato macchina={m} lato={m.uscita} entrata={false} />}
       </Group>
       <Text
         text={m.nome}
@@ -96,5 +100,26 @@ export default function MacchinaShape({ macchina: m, selezionata, inConflitto, t
         listening={false}
       />
     </Group>
+  );
+}
+
+/** Freccia sul lato di ingresso o di uscita (coordinate locali, ruota con la macchina). */
+function FrecciaLato({ macchina, lato, entrata }: { macchina: Macchina; lato: NonNullable<Macchina['ingresso']>; entrata: boolean }) {
+  const { punto, normale } = latoLocale(macchina, lato);
+  const lunghezza = 60; // cm
+  const esterno = { x: punto.x + normale.x * lunghezza, y: punto.y + normale.y * lunghezza };
+  const colore = entrata ? '#16a34a' : '#ea580c';
+  const punti = entrata ? [esterno.x, esterno.y, punto.x, punto.y] : [punto.x, punto.y, esterno.x, esterno.y];
+  return (
+    <Arrow
+      points={punti}
+      stroke={colore}
+      fill={colore}
+      strokeWidth={4}
+      pointerLength={18}
+      pointerWidth={18}
+      strokeScaleEnabled={false}
+      listening={false}
+    />
   );
 }

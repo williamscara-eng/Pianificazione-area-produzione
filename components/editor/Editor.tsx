@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import BarraStrumenti from '@/components/pannelli/BarraStrumenti';
 import PannelloArea from '@/components/pannelli/PannelloArea';
+import PannelloConsigli from '@/components/pannelli/PannelloConsigli';
 import PannelloMacchine from '@/components/pannelli/PannelloMacchine';
 import PannelloPallet from '@/components/pannelli/PannelloPallet';
 import PannelloProduzione from '@/components/pannelli/PannelloProduzione';
@@ -17,6 +18,7 @@ const SCHEDE = [
   { id: 'macchine', etichetta: '3 · Macchine' },
   { id: 'tempi', etichetta: '4 · Tempi' },
   { id: 'produzione', etichetta: '5 · Produzione' },
+  { id: 'consigli', etichetta: '6 · Consigli' },
 ] as const;
 
 type IdScheda = (typeof SCHEDE)[number]['id'];
@@ -68,6 +70,7 @@ export default function Editor() {
           {scheda === 'macchine' && <PannelloMacchine />}
           {scheda === 'tempi' && <PannelloTempi />}
           {scheda === 'produzione' && <PannelloProduzione />}
+          {scheda === 'consigli' && <PannelloConsigli />}
         </aside>
       </div>
       <BarraFogli />
